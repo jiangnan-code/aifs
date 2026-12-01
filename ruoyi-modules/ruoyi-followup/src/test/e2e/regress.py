@@ -73,6 +73,7 @@ ok("答案明细表 11 行（经FHIR校验）",len(json.loads(call("GET",f"/foll
 ok("已完成任务不能再次发起",call("POST",f"/followup/dialog/start/{pci['id']}")["code"]!=200)
 
 print("【5 安全场景（调试台，不计入统计）】")
+alerts_before=call("GET","/followup/alert/list?pageSize=1")["data"]["total"]
 def sim(lines,form="1890000000000000101"):
     r=call("POST","/followup/dialog/simulate",{"formId":form})["data"]; rid=r["recordId"]
     for t in lines: r=call("POST","/followup/dialog/reply",{"recordId":rid,"text":t})["data"]
@@ -83,7 +84,9 @@ ok("忙碌→中止稍后再联系",sim(["我在开车晚点再说"])["state"]==
 ok("非本人→挂断",sim(["你打错了"])["hangup"])
 ok("拒访→中止",sim(["是","别再打了"])["state"]=="ABORTED")
 r=sim(["是","挺好的","没有发烧","不疼了","伤口长好了","每天都按时吃","记得","很满意","没有"]); ok("理想路径全程完成",r["state"]=="FINISHED")
-ok("调试不生成工单",call("GET","/followup/alert/list?pageSize=100")["data"]["total"]==2,call("GET","/followup/alert/list?pageSize=100")["data"]["total"])
+ok("调试不生成工单",call("GET","/followup/alert/list?pageSize=1")["data"]["total"]==alerts_before)
+al1=call("GET","/followup/alert/list?pageSize=10")["data"]["rows"]
+ok("同一患者多条预警合并为一张工单",len(al1)==1 and al1[0]["mergedCount"]>=2 and al1[0]["alertLevel"]=="HIGH",[(a["alertLevel"],a["mergedCount"]) for a in al1])
 
 print("【6 患者自填问卷 H5】")
 TK=TOKEN; TOKEN=None

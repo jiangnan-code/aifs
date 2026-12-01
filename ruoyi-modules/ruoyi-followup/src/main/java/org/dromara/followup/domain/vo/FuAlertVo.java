@@ -74,6 +74,9 @@ public class FuAlertVo implements Serializable {
     /** 处置结果 */
     private String handleResult;
 
+    /** 合并的预警条数 */
+    private Integer mergedCount;
+
     /** 创建时间 */
     private LocalDateTime createTime;
 

@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class RiskEngineTest {
 
-    private final RiskEngine engine = new RiskEngine(null, null, null, null, null, null, null, null) {
+    private final RiskEngine engine = new RiskEngine(null, null, null, null, null, null, null, null, null) {
         @Override
         public java.util.List<org.dromara.followup.domain.dto.RiskVariable> variables(FuRiskModel m) {
             try {

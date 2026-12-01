@@ -17,6 +17,15 @@ import java.time.LocalDateTime;
 public class AlertRecorder {
 
     private final FuAlertMapper alertMapper;
+    private final org.dromara.followup.config.FollowupProperties properties;
+
+    private static int sla(String level) {
+        return switch (level) {
+            case FuConstants.RISK_HIGH -> 2;
+            case FuConstants.RISK_MEDIUM -> 24;
+            default -> 72;
+        };
+    }
 
     /**
      * 生成工单；同一次随访同一题目同一类型只生成一张。
@@ -33,6 +42,40 @@ public class AlertRecorder {
                 return null;
             }
         }
+        // 同一患者在合并时长内已有未关闭工单：合并为一张，内容追加、级别取高、时限取早，减少预警疲劳
+        int mergeHours = properties.getAlert().getMergeHours();
+        if (mergeHours > 0 && task.getPatientId() != null) {
+            FuAlert open = alertMapper.selectOne(Wrappers.<FuAlert>lambdaQuery()
+                .eq(FuAlert::getPatientId, task.getPatientId())
+                .in(FuAlert::getStatus, FuConstants.ALERT_OPEN, FuConstants.ALERT_PROCESSING)
+                .ge(FuAlert::getCreateTime, LocalDateTime.now().minusHours(mergeHours))
+                .orderByDesc(FuAlert::getId), false);
+            if (open != null) {
+                if (open.getContent() != null && open.getContent().contains(content)) {
+                    return open;
+                }
+                open.setContent(org.dromara.common.core.utils.StringUtils.substring(open.getContent() + "；" + content, 0, 500));
+                if (evidence != null) {
+                    open.setEvidence(org.dromara.common.core.utils.StringUtils.substring(
+                        (open.getEvidence() == null ? "" : open.getEvidence() + "；") + evidence, 0, 1000));
+                }
+                if (suggestion != null && (open.getSuggestion() == null || !open.getSuggestion().contains(suggestion))) {
+                    open.setSuggestion(org.dromara.common.core.utils.StringUtils.substring(
+                        (open.getSuggestion() == null ? "" : open.getSuggestion() + "；") + suggestion, 0, 500));
+                }
+                if (FuConstants.riskRank(level) > FuConstants.riskRank(open.getAlertLevel())) {
+                    open.setAlertLevel(level);
+                    open.setAlertType(type);
+                }
+                LocalDateTime due = LocalDateTime.now().plusHours(sla(level));
+                if (open.getDueTime() == null || due.isBefore(open.getDueTime())) {
+                    open.setDueTime(due);
+                }
+                open.setMergedCount((open.getMergedCount() == null ? 1 : open.getMergedCount()) + 1);
+                alertMapper.updateById(open);
+                return open;
+            }
+        }
         FuAlert alert = new FuAlert();
         alert.setPatientId(task.getPatientId());
         alert.setPatientName(task.getPatientName());
@@ -47,11 +90,8 @@ public class AlertRecorder {
         alert.setEvidence(evidence);
         alert.setSuggestion(suggestion);
         alert.setStatus(FuConstants.ALERT_OPEN);
-        alert.setDueTime(LocalDateTime.now().plusHours(switch (level) {
-            case FuConstants.RISK_HIGH -> 2;
-            case FuConstants.RISK_MEDIUM -> 24;
-            default -> 72;
-        }));
+        alert.setDueTime(LocalDateTime.now().plusHours(sla(level)));
+        alert.setMergedCount(1);
         alertMapper.insert(alert);
         return alert;
     }

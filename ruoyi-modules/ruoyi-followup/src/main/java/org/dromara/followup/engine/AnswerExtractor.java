@@ -41,7 +41,8 @@ public class AnswerExtractor {
     private static final Pattern MID_NEG = Pattern.compile("(没有|没|并没|从来没|一直没|都没)");
     private static final Pattern YES = Pattern.compile("(有|是|对|嗯|会|还在|出现|存在|挺|一直|偶尔|有时|有点|有些)");
     private static final Pattern STRONG_NO = Pattern.compile("^(没|没有|无|不|不是|否|没呢|没有啊|都没有|一点也没有|没什么|没事|挺好的?|都挺好|很好|好多了|正常)[啊呀的了呢吧。！!,，]*$");
-    private static final Pattern NO_PAIN = Pattern.compile("^(一点(也|都))?(不|没|没有)(疼|痛|难受|感觉)|^(没有|没|不疼|不痛|零)");
+    private static final Pattern MILD = Pattern.compile("不怎么(疼|痛)|不太(疼|痛)|稍微有点|轻微");
+    private static final Pattern NO_PAIN = Pattern.compile("^(一点(也|都))?(不|没|没有)(疼|痛|难受|感觉)|^(没有|没|不疼|不痛|零)|没感觉了|不疼了|不痛了");
     private static final List<String> ORDINALS = List.of("第一", "第二", "第三", "第四", "第五", "第六");
 
     /**
@@ -104,9 +105,13 @@ public class AnswerExtractor {
         if (byOption != null && byOption.getConfidence() >= 0.7) {
             return byOption;
         }
+        if (POSITIVE_IDIOM.matcher(t).find()) {
+            return build(item, options.get(0), t, 0.85);
+        }
         boolean strongNo = STRONG_NO.matcher(t).matches();
         // “不”只有在句首才视为否定回答，避免“疼得不得了”“有点不舒服”被误判
-        boolean neg = strongNo || LEADING_NEG.matcher(t).find() || MID_NEG.matcher(t).find() && !t.matches(".*(不是没有|没有不|没少).*");
+        String tn = NOT_NEGATION.matcher(t).replaceAll("");
+        boolean neg = strongNo || LEADING_NEG.matcher(tn).find() || MID_NEG.matcher(tn).find() && !t.matches(".*(不是没有|没有不|没少).*");
         boolean yes = YES.matcher(t.replace("没有", "")).find();
         if (neg && !(byOption != null && !options.get(1).getValue().equals(byOption.getValue()) && byOption.getConfidence() >= 0.8)) {
             return build(item, options.get(1), t, strongNo ? 0.95 : 0.8);
@@ -179,9 +184,16 @@ public class AnswerExtractor {
     }
 
     private Answer number(FormItem item, String t) {
-        BigDecimal n = NumberParser.parse(t);
-        if (n == null && "SCALE".equals(item.getType()) && NO_PAIN.matcher(t).find()) {
-            n = BigDecimal.ZERO;
+        BigDecimal n = null;
+        if ("SCALE".equals(item.getType())) {
+            if (NO_PAIN.matcher(t).find() && NumberParser.parse(t.replaceAll("一点(也|都)", "")) == null) {
+                n = BigDecimal.ZERO;
+            } else if (MILD.matcher(t).find() && NumberParser.parse(t.replaceAll("一点", "")) == null) {
+                n = BigDecimal.ONE;
+            }
+        }
+        if (n == null) {
+            n = NumberParser.parse(t);
         }
         if (n == null) {
             return null;
@@ -272,7 +284,7 @@ public class AnswerExtractor {
                 }
                 if (t.contains(k) && !negatedBefore(t, k)) {
                     best = Math.max(best, t.equals(k) ? 100 : k.length() + 2);
-                } else if (k.length() >= 3 && fuzzyContains(t, k)) {
+                } else if (k.length() >= 3 && !t.contains(k) && fuzzyContains(t, k)) {
                     // 口语插字：“爬楼会喘”≈“爬楼喘”，“吃了阿司匹林”≈“吃阿司匹林”
                     best = Math.max(best, k.length());
                 }
@@ -339,6 +351,10 @@ public class AnswerExtractor {
     }
 
     /** “不疼” 不应匹配 “疼”；但同义词本身以否定开头（如“没有”）时不做处理 */
+    /**
+     * 否定作用域：同一分句内、关键词前 8 字以内出现否定词，且中间没有转折词，则视为被否定。
+     * “没有胸闷胸痛”中的“胸痛”、“不头晕也不恶心”中的“恶心”都会被识别为否定。
+     */
     private boolean negatedBefore(String t, String word) {
         if (NEGATION.matcher(word.substring(0, 1)).matches()) {
             return false;
@@ -347,8 +363,36 @@ public class AnswerExtractor {
         if (idx <= 0) {
             return false;
         }
-        String before = t.substring(Math.max(0, idx - 2), idx);
+        int start = Math.max(0, idx - 8);
+        for (int i = idx - 1; i >= start; i--) {
+            if ("，,。；;！!？?".indexOf(t.charAt(i)) >= 0) {
+                start = i + 1;
+                break;
+            }
+        }
+        String before = NOT_NEGATION.matcher(t.substring(start, idx)).replaceAll("");
+        if (TURN.matcher(before).find()) {
+            before = before.substring(lastTurn(before));
+        }
+        // 双重否定 / 习语（“一顿没落”）不算否定
+        if (POSITIVE_IDIOM.matcher(t).find()) {
+            return false;
+        }
         return NEGATION.matcher(before).find();
+    }
+
+    /** 含“不 / 没”但不表示否定的词 */
+    private static final Pattern NOT_NEGATION = Pattern.compile("差不多|不错|不少|不得了|不行了|要不|不一定|没准|不停|不断|没多久|不久");
+    private static final Pattern TURN = Pattern.compile("(但是|但|可是|不过|就是|只是)");
+    private static final Pattern POSITIVE_IDIOM = Pattern.compile("一(顿|次|天|回)(都|也)?(没|不)(落|漏|忘|断|少)|从(来)?没(忘|断|落|停|漏)|没(断|停|落|漏)过|一天不落|天天不落");
+
+    private static int lastTurn(String s) {
+        java.util.regex.Matcher m = TURN.matcher(s);
+        int last = 0;
+        while (m.find()) {
+            last = m.end();
+        }
+        return last;
     }
 
     private Answer build(FormItem item, FormOption o, String raw, double conf) {

@@ -531,7 +531,7 @@ public class DialogueEngine {
             for (org.dromara.followup.domain.FuRiskAssessment a : riskEngine.onRecordFinished(ctx.patient, rec)) {
                 ctx.result.getTrace().add("风险模型 " + a.getModelName() + "：" + a.getProbability() + " → " + a.getRiskLevel()
                     + (StringUtils.isBlank(a.getActionTaken()) ? "" : "，" + a.getActionTaken()));
-                if ("HIGH".equals(a.getRiskLevel())) {
+                if ("HIGH".equals(a.getRiskLevel()) && a.getActionTaken() != null && !a.getActionTaken().startsWith("变量不全")) {
                     alertRecorder.raise(ctx.task, rec.getId(), FuConstants.RISK_HIGH, "RISK", null,
                         "风险模型评估为高风险：" + a.getModelName() + "（" + a.getProbability() + "）", null,
                         "按转诊规范启动上转（绿色通道）");

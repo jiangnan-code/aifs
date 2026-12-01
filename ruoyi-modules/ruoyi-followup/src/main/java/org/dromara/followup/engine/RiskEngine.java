@@ -52,6 +52,7 @@ public class RiskEngine {
     private final IFuPatientService patientService;
     private final FuReferralService referralService;
     private final AlertRecorder alertRecorder;
+    private final org.dromara.followup.mapper.FuTaskMapper taskMapper;
 
     /** 计算结果 */
     public record Result(BigDecimal linearPredictor, BigDecimal probability, String level,
@@ -105,7 +106,12 @@ public class RiskEngine {
         a.setMissingVars(String.join(",", r.missing()));
         assessmentMapper.insert(a);
         if (act) {
-            a.setActionTaken(act(m, p, a));
+            if (!r.missing().isEmpty()) {
+                // 触发表单尚未全部完成（如先做了 PHQ-9、GAD-7 还没做），避免用不完整变量误判分层
+                a.setActionTaken("变量不全（缺：" + String.join("、", r.missing()) + "），待补齐后自动处置");
+            } else {
+                a.setActionTaken(act(m, p, a));
+            }
             assessmentMapper.updateById(a);
         }
         return a;
@@ -168,6 +174,24 @@ public class RiskEngine {
             case "MEDIUM" -> m.getPlanMedium();
             default -> m.getPlanLow();
         };
+        // 分层变化：取消其他分层计划中尚未执行的任务，避免同一患者同时处于互相矛盾的管理路径
+        List<Long> others = new ArrayList<>();
+        for (Long x : java.util.Arrays.asList(m.getPlanLow(), m.getPlanMedium(), m.getPlanHigh())) {
+            if (x != null && !x.equals(plan)) {
+                others.add(x);
+            }
+        }
+        if (!others.isEmpty()) {
+            int n = taskMapper.update(null, Wrappers.<org.dromara.followup.domain.FuTask>lambdaUpdate()
+                .set(org.dromara.followup.domain.FuTask::getStatus, FuConstants.TASK_CANCELLED)
+                .set(org.dromara.followup.domain.FuTask::getRemark, "风险分层变更为 " + a.getRiskLevel() + "，原路径停止")
+                .eq(org.dromara.followup.domain.FuTask::getPatientId, p.getId())
+                .in(org.dromara.followup.domain.FuTask::getPlanId, others)
+                .in(org.dromara.followup.domain.FuTask::getStatus, FuConstants.TASK_OPEN));
+            if (n > 0) {
+                done.add("取消原分层计划任务 " + n + " 个");
+            }
+        }
         if (plan != null) {
             try {
                 int n = patientService.enroll(p.getId(), plan);

@@ -62,4 +62,7 @@ public class FuAlert extends BaseEntity {
     private LocalDateTime handleTime;
     /** 处置结果 */
     private String handleResult;
+
+    /** 合并的预警条数 */
+    private Integer mergedCount;
 }

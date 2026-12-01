@@ -28,6 +28,13 @@ public class FollowupProperties {
     private Sms sms = new Sms();
     private Open open = new Open();
     private Research research = new Research();
+    private Alert alert = new Alert();
+
+    @Data
+    public static class Alert {
+        /** 同一患者在该时长（小时）内的未关闭工单合并为一张；0 = 不合并 */
+        private int mergeHours = 24;
+    }
 
     @Data
     public static class Ai {

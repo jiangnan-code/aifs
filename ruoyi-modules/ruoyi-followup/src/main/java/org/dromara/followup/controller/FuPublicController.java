@@ -39,7 +39,7 @@ public class FuPublicController {
     private final org.dromara.followup.service.IFuEducationService educationService;
     private final org.dromara.followup.service.FuPatientAgentService agentService;
 
-    @RateLimiter(time = 60, count = 30, limitType = LimitType.IP)
+    @RateLimiter(time = 60, count = 600, limitType = LimitType.IP)
     @GetMapping("/form/{token}")
     public R<Map<String, Object>> get(@PathVariable String token) {
         FuTask task = find(token);
@@ -60,9 +60,10 @@ public class FuPublicController {
         return R.ok(m);
     }
 
-    @RateLimiter(time = 60, count = 10, limitType = LimitType.IP)
+    @RateLimiter(time = 60, count = 600, limitType = LimitType.IP)
     @PostMapping("/form/{token}")
     public R<Map<String, Object>> submit(@PathVariable String token, @RequestBody Map<String, Object> values) {
+        limit(token, "submit", 10);
         FuTask task = find(token);
         if (task == null) {
             return R.fail("链接无效");
@@ -82,7 +83,7 @@ public class FuPublicController {
     /**
      * 宣教阅读
      */
-    @RateLimiter(time = 60, count = 30, limitType = LimitType.IP)
+    @RateLimiter(time = 60, count = 600, limitType = LimitType.IP)
     @GetMapping("/edu/{token}")
     public R<Map<String, Object>> education(@PathVariable String token) {
         return R.ok(educationService.read(token));
@@ -90,15 +91,16 @@ public class FuPublicController {
 
     // ------------------------------------------------------------ 患者端健康教育智能体
 
-    @RateLimiter(time = 60, count = 60, limitType = LimitType.IP)
+    @RateLimiter(time = 60, count = 600, limitType = LimitType.IP)
     @GetMapping("/app/{token}")
     public R<Map<String, Object>> appHome(@PathVariable String token) {
         return R.ok(agentService.home(token));
     }
 
-    @RateLimiter(time = 60, count = 20, limitType = LimitType.IP)
+    @RateLimiter(time = 60, count = 600, limitType = LimitType.IP)
     @PostMapping("/app/{token}/ask")
     public R<Map<String, Object>> appAsk(@PathVariable String token, @RequestBody Map<String, String> body) {
+        limit(token, "ask", 20);
         return R.ok(agentService.ask(token, body.get("question")));
     }
 
@@ -108,15 +110,17 @@ public class FuPublicController {
         return R.ok();
     }
 
-    @RateLimiter(time = 60, count = 30, limitType = LimitType.IP)
+    @RateLimiter(time = 60, count = 600, limitType = LimitType.IP)
     @GetMapping("/app/{token}/article/{id}")
     public R<Map<String, Object>> appArticle(@PathVariable String token, @PathVariable Long id) {
+        limit(token, "article", 60);
         return R.ok(agentService.article(token, id));
     }
 
-    @RateLimiter(time = 60, count = 20, limitType = LimitType.IP)
+    @RateLimiter(time = 60, count = 600, limitType = LimitType.IP)
     @PostMapping("/app/{token}/checkin")
     public R<Map<String, Object>> appCheckin(@PathVariable String token, @RequestBody Map<String, Object> body) {
+        limit(token, "checkin", 30);
         Object score = body.get("score");
         Object done = body.get("done");
         return R.ok(agentService.checkin(token, String.valueOf(body.get("type")),
@@ -127,6 +131,17 @@ public class FuPublicController {
     @GetMapping("/app/{token}/support")
     public R<java.util.List<Map<String, Object>>> appSupport(@PathVariable String token) {
         return R.ok(agentService.supportContents(token));
+    }
+
+    /**
+     * 按患者令牌限流：医院 Wi-Fi 下大量患者共用一个出口 IP，不能只按 IP 限流。
+     */
+    private void limit(String token, String action, int perMinute) {
+        long left = org.dromara.common.redis.utils.RedisUtils.rateLimiter("followup:public:" + action + ":" + token,
+            org.redisson.api.RateType.OVERALL, perMinute, 60);
+        if (left == -1) {
+            throw new org.dromara.common.core.exception.ServiceException("操作太频繁，请稍后再试");
+        }
     }
 
     private FuTask find(String token) {

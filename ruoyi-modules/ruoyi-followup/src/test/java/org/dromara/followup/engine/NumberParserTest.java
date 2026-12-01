@@ -25,7 +25,13 @@ class NumberParserTest {
         "38.6度, 38.6",
         "十, 10",
         "十五, 15",
-        "三千五, 3500"
+        "三千五, 3500",
+        "38度5, 38.5",
+        "疼得厉害八九分, 8",
+        "七八十下, 70",
+        "一分钟九十多, 90",
+        "早上测了十一点二, 11.2",
+        "一天吃两次, 2"
     })
     void parse(String text, String expected) {
         assertEquals(0, new BigDecimal(expected).compareTo(NumberParser.parse(text)), text);

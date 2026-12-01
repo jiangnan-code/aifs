@@ -81,6 +81,9 @@ public class FuAlertBo implements Serializable {
     /** 处置结果 */
     private String handleResult;
 
+    /** 合并的预警条数 */
+    private Integer mergedCount;
+
     /** 查询扩展参数（日期范围等） */
     private Map<String, Object> params = new HashMap<>();
 
