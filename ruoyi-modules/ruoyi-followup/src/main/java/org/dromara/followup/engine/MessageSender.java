@@ -54,6 +54,31 @@ public class MessageSender {
         }
     }
 
+    /**
+     * 发送通知类短信（提醒 / 宣教）。
+     */
+    public void sendText(FuPatient patient, String content) {
+        if (patient == null || StringUtils.isBlank(patient.getPhone())) {
+            throw new ServiceException("患者缺少联系电话");
+        }
+        FollowupProperties.Sms sms = properties.getSms();
+        if (StringUtils.isBlank(sms.getConfigId()) || StringUtils.isBlank(sms.getNoticeTemplateId())) {
+            log.info("[随访通知-未配置通道] to={} content={}", mask(patient.getPhone()), content);
+            return;
+        }
+        LinkedHashMap<String, String> vars = new LinkedHashMap<>();
+        vars.put("content", content);
+        SmsBlend blend = SmsFactory.getSmsBlend(sms.getConfigId());
+        if (blend == null) {
+            throw new ServiceException("短信通道未配置：" + sms.getConfigId());
+        }
+        SmsResponse resp = blend.sendMessage(patient.getPhone(), sms.getNoticeTemplateId(), vars);
+        if (!resp.isSuccess()) {
+            log.error("随访通知发送失败 => {}", resp);
+            throw new ServiceException("随访通知发送失败");
+        }
+    }
+
     private String mask(String phone) {
         return phone.length() >= 7 ? phone.substring(0, 3) + "****" + phone.substring(phone.length() - 4) : phone;
     }

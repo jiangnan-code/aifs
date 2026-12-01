@@ -14,6 +14,8 @@ public final class FuConstants {
     public static final String CH_SMS_FORM = "SMS_FORM";
     public static final String CH_MANUAL = "MANUAL";
     public static final String CH_SIMULATION = "SIMULATION";
+    /** 复诊 / 用药 / 检查提醒，只发消息不做问卷 */
+    public static final String CH_REMIND = "REMIND";
 
     public static final String TASK_PENDING = "PENDING";
     public static final String TASK_CALLING = "CALLING";

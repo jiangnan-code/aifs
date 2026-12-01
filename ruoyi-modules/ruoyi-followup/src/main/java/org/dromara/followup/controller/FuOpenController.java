@@ -40,6 +40,7 @@ public class FuOpenController {
     private final IFuPatientService patientService;
     private final DialogueEngine dialogueEngine;
     private final FuTaskMapper taskMapper;
+    private final org.dromara.followup.service.FuFhirService fhirService;
 
     @Data
     public static class TurnReq {
@@ -95,6 +96,15 @@ public class FuOpenController {
         task.setNextRetryTime(LocalDateTime.now().plusMinutes(minutes));
         taskMapper.updateById(task);
         return R.ok();
+    }
+
+    /**
+     * 专病库 / CDR 拉取 FHIR Bundle（机器对机器，X-Api-Key）
+     */
+    @GetMapping(value = "/fhir/Bundle", produces = {"application/fhir+json", "application/json"})
+    public Map<String, Object> fhirBundle(HttpServletRequest request, @RequestParam Long planId) {
+        auth(request);
+        return fhirService.bundle(planId, false);
     }
 
     private void auth(HttpServletRequest request) {

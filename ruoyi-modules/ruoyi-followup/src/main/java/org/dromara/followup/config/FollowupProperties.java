@@ -16,6 +16,9 @@ public class FollowupProperties {
     /** 患者自填链接前缀，如 https://fu.xxx.com/fu/h5/ */
     private String publicFormUrl = "http://localhost/fu/h5/";
 
+    /** 宣教阅读页地址前缀（前端路由 /fu/edu/:token） */
+    private String publicEduUrl = "http://localhost/fu/edu/";
+
     private Ai ai = new Ai();
     private Scheduler scheduler = new Scheduler();
     private Call call = new Call();
@@ -65,8 +68,10 @@ public class FollowupProperties {
     public static class Sms {
         /** sms4j 配置标识，空则仅记录日志 */
         private String configId;
-        /** 短信模板ID */
+        /** 问卷链接短信模板ID（变量 name/hospital/link） */
         private String templateId;
+        /** 通知类短信模板ID（变量 content），用于提醒与宣教 */
+        private String noticeTemplateId;
     }
 
     @Data

@@ -32,6 +32,9 @@ public class FuAlertVo implements Serializable {
     /** 科室 */
     private String deptName;
 
+    /** 机构（医共体成员院 / 院区） */
+    private String orgName;
+
     /** 任务ID */
     private Long taskId;
 

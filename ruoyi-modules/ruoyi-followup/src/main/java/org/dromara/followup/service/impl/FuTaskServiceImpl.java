@@ -65,6 +65,7 @@ public class FuTaskServiceImpl implements IFuTaskService {
         lqw.eq(bo.getPlanId() != null, FuTask::getPlanId, bo.getPlanId());
         lqw.like(StringUtils.isNotBlank(bo.getPatientName()), FuTask::getPatientName, bo.getPatientName());
         lqw.eq(StringUtils.isNotBlank(bo.getDeptName()), FuTask::getDeptName, bo.getDeptName());
+        lqw.eq(StringUtils.isNotBlank(bo.getOrgName()), FuTask::getOrgName, bo.getOrgName());
         lqw.eq(StringUtils.isNotBlank(bo.getChannel()), FuTask::getChannel, bo.getChannel());
         lqw.eq(StringUtils.isNotBlank(bo.getTimepoint()), FuTask::getTimepoint, bo.getTimepoint());
         lqw.eq(StringUtils.isNotBlank(bo.getRiskLevel()), FuTask::getRiskLevel, bo.getRiskLevel());
@@ -86,6 +87,7 @@ public class FuTaskServiceImpl implements IFuTaskService {
         }
         add.setPatientName(p.getPatientName());
         add.setDeptName(p.getDeptName());
+        add.setOrgName(p.getOrgName());
         add.setDiagName(p.getDiagName());
         add.setNodeName(StringUtils.defaultIfBlank(add.getNodeName(), "临时随访"));
         add.setTimepoint(StringUtils.defaultIfBlank(add.getTimepoint(), "ADHOC"));

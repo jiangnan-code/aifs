@@ -99,6 +99,93 @@ public class FuPatientController extends BaseController {
     }
 
     /**
+     * 下载导入模板
+     */
+    @SaCheckPermission("followup:patient:add")
+    @PostMapping("/importTemplate")
+    public void importTemplate(HttpServletResponse response) {
+        org.dromara.common.excel.utils.ExcelBuilder.of(new java.util.ArrayList<>(),
+            org.dromara.followup.domain.vo.FuPatientImportVo.class).sheetName("出院患者").toResponse(response);
+    }
+
+    /**
+     * Excel 导入出院患者（按 住院号+出院日期 去重，自动入组）
+     */
+    @SaCheckPermission("followup:patient:add")
+    @Log(title = "出院患者导入", businessType = BusinessType.IMPORT)
+    @PostMapping(value = "/import", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    public R<Map<String, Object>> importData(@RequestPart("file") org.springframework.web.multipart.MultipartFile file) throws Exception {
+        var rows = org.dromara.common.excel.utils.ExcelBuilder.read(file.getInputStream(),
+            org.dromara.followup.domain.vo.FuPatientImportVo.class).doRead().getList();
+        java.util.List<String> errors = new java.util.ArrayList<>();
+        java.util.List<FuPatientBo> list = new java.util.ArrayList<>();
+        int line = 1;
+        for (var r : rows) {
+            line++;
+            try {
+                list.add(toBo(r));
+            } catch (Exception e) {
+                errors.add("第 " + line + " 行：" + e.getMessage());
+            }
+        }
+        Map<String, Object> result = new java.util.LinkedHashMap<>(patientService.sync(list));
+        result.put("errors", errors);
+        return R.ok(result);
+    }
+
+    private FuPatientBo toBo(org.dromara.followup.domain.vo.FuPatientImportVo r) {
+        if (org.dromara.common.core.utils.StringUtils.isBlank(r.getPatientName())) {
+            throw new IllegalArgumentException("姓名为空");
+        }
+        FuPatientBo bo = new FuPatientBo();
+        bo.setPatientNo(trim(r.getPatientNo()));
+        bo.setPatientName(trim(r.getPatientName()));
+        bo.setGender("男".equals(trim(r.getGender())) ? "0" : "女".equals(trim(r.getGender())) ? "1" : "2");
+        bo.setBirthDate(date(r.getBirthDate()));
+        bo.setPhone(trim(r.getPhone()));
+        bo.setContactPhone(trim(r.getContactPhone()));
+        bo.setOrgName(trim(r.getOrgName()));
+        bo.setDeptName(trim(r.getDeptName()));
+        bo.setDiagCode(trim(r.getDiagCode()));
+        bo.setDiagName(trim(r.getDiagName()));
+        bo.setOperationName(trim(r.getOperationName()));
+        bo.setAdmissionDate(date(r.getAdmissionDate()));
+        bo.setDischargeDate(date(r.getDischargeDate()));
+        bo.setDoctorName(trim(r.getDoctorName()));
+        bo.setResearchConsent("是".equals(trim(r.getResearchConsent())) ? "1" : "0");
+        if (bo.getDischargeDate() == null) {
+            throw new IllegalArgumentException("出院日期为空或格式错误");
+        }
+        if (bo.getPhone() == null || !bo.getPhone().matches("^[0-9\\-+]{7,20}$")) {
+            throw new IllegalArgumentException("联系电话为空或格式错误");
+        }
+        return bo;
+    }
+
+    private static String trim(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
+    }
+
+    private static java.time.LocalDate date(String s) {
+        String t = trim(s);
+        if (t == null) {
+            return null;
+        }
+        t = t.replace("/", "-").replace(".", "-");
+        if (t.matches("\\d{8}")) {
+            t = t.substring(0, 4) + "-" + t.substring(4, 6) + "-" + t.substring(6);
+        }
+        if (t.length() > 10) {
+            t = t.substring(0, 10);
+        }
+        String[] p = t.split("-");
+        if (p.length != 3) {
+            throw new IllegalArgumentException("日期格式错误：" + s);
+        }
+        return java.time.LocalDate.of(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2].trim()));
+    }
+
+    /**
      * 批量同步出院患者（与开放接口同逻辑，供院内信息科手工导入 JSON）
      */
     @SaCheckPermission("followup:patient:add")

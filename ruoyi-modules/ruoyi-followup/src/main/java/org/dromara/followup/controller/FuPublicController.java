@@ -28,7 +28,7 @@ import java.util.Map;
  */
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("/followup/public/form")
+@RequestMapping("/followup/public")
 public class FuPublicController {
 
     private final FuTaskMapper taskMapper;
@@ -36,9 +36,10 @@ public class FuPublicController {
     private final FuPatientMapper patientMapper;
     private final DialogueEngine dialogueEngine;
     private final FollowupProperties properties;
+    private final org.dromara.followup.service.IFuEducationService educationService;
 
     @RateLimiter(time = 60, count = 30, limitType = LimitType.IP)
-    @GetMapping("/{token}")
+    @GetMapping("/form/{token}")
     public R<Map<String, Object>> get(@PathVariable String token) {
         FuTask task = find(token);
         if (task == null) {
@@ -59,7 +60,7 @@ public class FuPublicController {
     }
 
     @RateLimiter(time = 60, count = 10, limitType = LimitType.IP)
-    @PostMapping("/{token}")
+    @PostMapping("/form/{token}")
     public R<Map<String, Object>> submit(@PathVariable String token, @RequestBody Map<String, Object> values) {
         FuTask task = find(token);
         if (task == null) {
@@ -75,6 +76,15 @@ public class FuPublicController {
             ? "提交成功。您反馈的部分情况需要医生关注，医护人员会尽快与您联系；如症状加重请及时就医或拨打 120。"
             : "提交成功，感谢您的配合，祝您早日康复！");
         return R.ok(m);
+    }
+
+    /**
+     * 宣教阅读
+     */
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.IP)
+    @GetMapping("/edu/{token}")
+    public R<Map<String, Object>> education(@PathVariable String token) {
+        return R.ok(educationService.read(token));
     }
 
     private FuTask find(String token) {

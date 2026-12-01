@@ -31,8 +31,29 @@ public class FuStatsController extends BaseController {
 
     @SaCheckPermission("followup:dashboard:view")
     @GetMapping("/stats/dashboard")
-    public R<Map<String, Object>> dashboard(@RequestParam(defaultValue = "30") int days) {
-        return R.ok(statsService.dashboard(Math.max(1, Math.min(days, 365))));
+    public R<Map<String, Object>> dashboard(@RequestParam(defaultValue = "30") int days,
+                                            @RequestParam(required = false) String orgName) {
+        return R.ok(statsService.dashboard(Math.max(1, Math.min(days, 365)), orgName));
+    }
+
+    /**
+     * 月度随访质量报表（CSV，Excel 可直接打开）
+     */
+    @SaCheckPermission("followup:dashboard:view")
+    @Log(title = "月度随访报表", businessType = BusinessType.EXPORT)
+    @PostMapping("/stats/report/export")
+    public void monthlyReport(@RequestParam String month, HttpServletResponse response) throws IOException {
+        java.time.YearMonth ym = java.time.YearMonth.parse(month);
+        write(response, "随访月报_" + month + ".csv", FuResearchService.toCsv(statsService.monthlyReport(ym)));
+    }
+
+    /**
+     * 满意度分析
+     */
+    @SaCheckPermission("followup:dashboard:view")
+    @GetMapping("/stats/satisfaction")
+    public R<Map<String, Object>> satisfaction(@RequestParam(defaultValue = "30") int days) {
+        return R.ok(statsService.satisfaction(Math.max(1, Math.min(days, 365))));
     }
 
     /**

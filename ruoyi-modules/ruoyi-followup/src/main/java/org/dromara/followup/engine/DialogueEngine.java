@@ -17,7 +17,13 @@ import org.dromara.followup.domain.dto.FormOption;
 import org.dromara.followup.domain.dto.Turn;
 import org.dromara.followup.domain.dto.TurnResult;
 import org.dromara.followup.engine.SafetyGuard.Intent;
+import org.dromara.followup.domain.FuAnswer;
+import org.dromara.followup.domain.FuPlan;
+import org.dromara.followup.domain.dto.PlanNode;
+import org.dromara.followup.mapper.FuAnswerMapper;
 import org.dromara.followup.mapper.FuFormMapper;
+import org.dromara.followup.mapper.FuPlanMapper;
+import org.dromara.followup.service.IFuEducationService;
 import org.dromara.followup.mapper.FuPatientMapper;
 import org.dromara.followup.mapper.FuRecordMapper;
 import org.dromara.followup.mapper.FuTaskMapper;
@@ -61,6 +67,9 @@ public class DialogueEngine {
     private final AnswerExtractor extractor;
     private final LlmClient llmClient;
     private final FollowupProperties properties;
+    private final FuAnswerMapper answerMapper;
+    private final FuPlanMapper planMapper;
+    private final IFuEducationService educationService;
 
     /** 单次会话上下文 */
     private static final class Ctx {
@@ -437,6 +446,70 @@ public class DialogueEngine {
             taskMapper.updateById(ctx.task);
             ctx.patient.setRiskLevel(risk);
             patientMapper.updateById(ctx.patient);
+            postProcess(ctx);
+        }
+    }
+
+    /**
+     * 随访结束后处理：答案明细落表（一题一行）、按答案与计划节点推送宣教。
+     */
+    private void postProcess(Ctx ctx) {
+        FuRecord rec = ctx.record;
+        // 先持久化记录，保证 recordId 可用
+        answerMapper.delete(Wrappers.<FuAnswer>lambdaQuery().eq(FuAnswer::getRecordId, rec.getId()));
+        List<FuAnswer> rows = new ArrayList<>();
+        List<Long> eduIds = new ArrayList<>();
+        List<String> reasons = new ArrayList<>();
+        for (FormItem item : ctx.items) {
+            Answer a = ctx.answers.get(item.getCode());
+            if (a == null) {
+                continue;
+            }
+            FuAnswer row = new FuAnswer();
+            row.setRecordId(rec.getId());
+            row.setTaskId(ctx.task.getId());
+            row.setPatientId(ctx.patient.getId());
+            row.setFormId(rec.getFormId());
+            row.setFormVersion(rec.getFormVersion());
+            row.setTimepoint(ctx.task.getTimepoint());
+            row.setItemCode(item.getCode());
+            row.setVarCode(StringUtils.defaultIfBlank(item.getVarCode(), item.getCode()));
+            row.setAnswerValue(StringUtils.substring(a.getValue(), 0, 500));
+            row.setAnswerLabel(StringUtils.substring(a.getLabel(), 0, 500));
+            row.setAnswerNumber(a.getNumber());
+            row.setScore(a.getScore());
+            row.setAbnormal(a.getAbnormal());
+            row.setSource(a.getSource());
+            row.setConfidence(a.getConfidence() == null ? null : BigDecimal.valueOf(a.getConfidence()));
+            row.setRaw(StringUtils.substring(a.getRaw(), 0, 500));
+            rows.add(row);
+            if (item.getOptions() != null) {
+                List<String> chosen = a.getValues() != null ? a.getValues() : List.of(StringUtils.defaultString(a.getValue()));
+                for (FormOption o : item.getOptions()) {
+                    if (chosen.contains(o.getValue()) && o.getEducationIds() != null && !o.getEducationIds().isEmpty()) {
+                        eduIds.addAll(o.getEducationIds());
+                        reasons.add(item.getTitle() + "=" + o.getLabel());
+                    }
+                }
+            }
+        }
+        if (!rows.isEmpty()) {
+            answerMapper.insertBatch(rows);
+        }
+        try {
+            if (!eduIds.isEmpty()) {
+                educationService.push(ctx.patient, ctx.task.getId(), eduIds, "OPTION", String.join("；", reasons));
+            }
+            if (ctx.task.getPlanId() != null) {
+                FuPlan plan = planMapper.selectById(ctx.task.getPlanId());
+                PlanNode node = plan == null ? null : FormSupport.nodes(plan.getNodes()).stream()
+                    .filter(n -> Objects.equals(n.getTimepoint(), ctx.task.getTimepoint())).findFirst().orElse(null);
+                if (node != null && node.getEducationIds() != null && !node.getEducationIds().isEmpty()) {
+                    educationService.push(ctx.patient, ctx.task.getId(), node.getEducationIds(), "PLAN", node.getName());
+                }
+            }
+        } catch (Exception e) {
+            log.warn("宣教推送失败 task={}: {}", ctx.task.getId(), e.getMessage());
         }
     }
 
@@ -453,6 +526,7 @@ public class DialogueEngine {
             taskMapper.updateById(ctx.task);
             ctx.patient.setRiskLevel(FuConstants.maxRisk(ctx.patient.getRiskLevel(), ctx.record.getRiskLevel()));
             patientMapper.updateById(ctx.patient);
+            postProcess(ctx);
         }
     }
 

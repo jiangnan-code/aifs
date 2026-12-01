@@ -97,7 +97,11 @@ public class FuPlanServiceImpl implements IFuPlanService {
             if (n.getOffsetDays() == null || n.getOffsetDays() < 0) {
                 throw new ServiceException("节点 " + n.getName() + " 出院后天数不合法");
             }
-            if (n.getFormId() == null || formMapper.selectById(n.getFormId()) == null) {
+            if (FuConstants.CH_REMIND.equals(n.getChannel())) {
+                if (StringUtils.isBlank(n.getMessage())) {
+                    throw new ServiceException("提醒节点 " + n.getName() + " 缺少提醒内容");
+                }
+            } else if (n.getFormId() == null || formMapper.selectById(n.getFormId()) == null) {
                 throw new ServiceException("节点 " + n.getName() + " 的随访表单不存在");
             }
             if (StringUtils.isBlank(n.getTimepoint())) {

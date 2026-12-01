@@ -37,6 +37,7 @@ public class AlertRecorder {
         alert.setPatientId(task.getPatientId());
         alert.setPatientName(task.getPatientName());
         alert.setDeptName(task.getDeptName());
+        alert.setOrgName(task.getOrgName());
         alert.setTaskId(task.getId());
         alert.setRecordId(recordId);
         alert.setAlertLevel(level);

@@ -50,6 +50,7 @@ public class FuAlertServiceImpl implements IFuAlertService {
         lqw.eq(bo.getRecordId() != null, FuAlert::getRecordId, bo.getRecordId());
         lqw.like(StringUtils.isNotBlank(bo.getPatientName()), FuAlert::getPatientName, bo.getPatientName());
         lqw.eq(StringUtils.isNotBlank(bo.getDeptName()), FuAlert::getDeptName, bo.getDeptName());
+        lqw.eq(StringUtils.isNotBlank(bo.getOrgName()), FuAlert::getOrgName, bo.getOrgName());
         lqw.eq(StringUtils.isNotBlank(bo.getAlertLevel()), FuAlert::getAlertLevel, bo.getAlertLevel());
         lqw.eq(StringUtils.isNotBlank(bo.getAlertType()), FuAlert::getAlertType, bo.getAlertType());
         if (StringUtils.isNotBlank(bo.getStatus())) {

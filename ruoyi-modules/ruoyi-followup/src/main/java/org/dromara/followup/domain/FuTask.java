@@ -33,6 +33,9 @@ public class FuTask extends BaseEntity {
     private String patientName;
     /** 科室（冗余） */
     private String deptName;
+
+    /** 机构（医共体成员院 / 院区） */
+    private String orgName;
     /** 诊断（冗余） */
     private String diagName;
     /** 计划ID */

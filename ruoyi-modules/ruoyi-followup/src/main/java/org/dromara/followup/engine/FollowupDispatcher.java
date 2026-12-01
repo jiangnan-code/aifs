@@ -101,6 +101,19 @@ public class FollowupDispatcher {
                     continue;
                 }
             }
+            if (FuConstants.CH_REMIND.equals(task.getChannel())) {
+                try {
+                    messageSender.sendText(p, render(task.getRemark(), p));
+                    task.setStatus(FuConstants.TASK_COMPLETED);
+                    task.setCompleteTime(now);
+                } catch (Exception e) {
+                    task.setStatus(FuConstants.TASK_NO_ANSWER);
+                    task.setNextRetryTime(now.plusMinutes(cfg.getRetryMinutes()));
+                }
+                taskMapper.updateById(task);
+                n++;
+                continue;
+            }
             if (FuConstants.CH_MANUAL.equals(task.getChannel())) {
                 continue;
             }
@@ -120,6 +133,13 @@ public class FollowupDispatcher {
             }
         }
         return n;
+    }
+
+    private String render(String tpl, FuPatient p) {
+        String t = tpl == null ? "" : tpl;
+        return "【" + properties.getHospitalName() + "】" + t.replace("{name}", p.getPatientName())
+            .replace("{dept}", p.getDeptName() == null ? "" : p.getDeptName())
+            .replace("{hospital}", properties.getHospitalName());
     }
 
     /**

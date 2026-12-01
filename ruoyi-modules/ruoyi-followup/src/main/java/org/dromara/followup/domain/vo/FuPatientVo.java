@@ -44,6 +44,9 @@ public class FuPatientVo implements Serializable {
     /** 出院科室 */
     private String deptName;
 
+    /** 机构（医共体成员院 / 院区） */
+    private String orgName;
+
     /** 主诊断 ICD-10 编码 */
     private String diagCode;
 

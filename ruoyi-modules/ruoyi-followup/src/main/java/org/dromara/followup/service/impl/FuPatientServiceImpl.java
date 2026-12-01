@@ -80,6 +80,7 @@ public class FuPatientServiceImpl implements IFuPatientService {
         lqw.eq(StringUtils.isNotBlank(bo.getPatientNo()), FuPatient::getPatientNo, bo.getPatientNo());
         lqw.like(StringUtils.isNotBlank(bo.getPhone()), FuPatient::getPhone, bo.getPhone());
         lqw.eq(StringUtils.isNotBlank(bo.getDeptName()), FuPatient::getDeptName, bo.getDeptName());
+        lqw.eq(StringUtils.isNotBlank(bo.getOrgName()), FuPatient::getOrgName, bo.getOrgName());
         lqw.likeRight(StringUtils.isNotBlank(bo.getDiagCode()), FuPatient::getDiagCode, bo.getDiagCode());
         lqw.like(StringUtils.isNotBlank(bo.getDiagName()), FuPatient::getDiagName, bo.getDiagName());
         lqw.eq(StringUtils.isNotBlank(bo.getStatus()), FuPatient::getStatus, bo.getStatus());
@@ -254,12 +255,17 @@ public class FuPatientServiceImpl implements IFuPatientService {
             t.setPatientId(p.getId());
             t.setPatientName(p.getPatientName());
             t.setDeptName(p.getDeptName());
+            t.setOrgName(p.getOrgName());
             t.setDiagName(p.getDiagName());
             t.setPlanId(plan.getId());
             t.setFormId(node.getFormId());
             t.setNodeName(node.getName());
             t.setTimepoint(node.getTimepoint());
             t.setChannel(StringUtils.defaultIfBlank(node.getChannel(), FuConstants.CH_AI_CALL));
+            if (FuConstants.CH_REMIND.equals(t.getChannel())) {
+                // 提醒节点：提醒内容存入备注，由调度器发送
+                t.setRemark(node.getMessage());
+            }
             // 上午 9 点开始外呼，接通率最高
             LocalDateTime planTime = LocalDateTime.of(day, LocalTime.of(9, 0));
             t.setPlanTime(planTime.isBefore(LocalDateTime.now()) ? LocalDateTime.now() : planTime);

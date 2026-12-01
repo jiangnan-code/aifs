@@ -24,6 +24,10 @@ public class PlanNode implements Serializable {
     private Integer windowDays = 7;
     /** 表单ID */
     private Long formId;
-    /** 首选通道 AI_CALL / SMS_FORM / MANUAL */
+    /** 首选通道 AI_CALL / SMS_FORM / MANUAL / REMIND（仅提醒，不做问卷） */
     private String channel = "AI_CALL";
+    /** 提醒内容（REMIND 节点，支持 {name} {dept} {hospital}） */
+    private String message;
+    /** 该节点完成后推送的宣教ID */
+    private java.util.List<Long> educationIds = new java.util.ArrayList<>();
 }

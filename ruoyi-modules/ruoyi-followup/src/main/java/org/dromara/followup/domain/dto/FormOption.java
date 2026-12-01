@@ -31,4 +31,6 @@ public class FormOption implements Serializable {
     private String tip;
     /** 选中后跳转题目编码（END = 结束） */
     private String jump;
+    /** 选中后推送的宣教ID（随访结束后发送） */
+    private List<Long> educationIds = new ArrayList<>();
 }
