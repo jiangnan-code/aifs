@@ -87,6 +87,7 @@ public class FuPatientServiceImpl implements IFuPatientService {
         lqw.eq(StringUtils.isNotBlank(bo.getRiskLevel()), FuPatient::getRiskLevel, bo.getRiskLevel());
         lqw.eq(StringUtils.isNotBlank(bo.getResearchConsent()), FuPatient::getResearchConsent, bo.getResearchConsent());
         lqw.like(StringUtils.isNotBlank(bo.getCohortTags()), FuPatient::getCohortTags, bo.getCohortTags());
+        lqw.eq(StringUtils.isNotBlank(bo.getStudyGroup()), FuPatient::getStudyGroup, bo.getStudyGroup());
         lqw.between(params.get("beginDischargeDate") != null && params.get("endDischargeDate") != null,
             FuPatient::getDischargeDate, params.get("beginDischargeDate"), params.get("endDischargeDate"));
         lqw.orderByDesc(FuPatient::getDischargeDate).orderByDesc(FuPatient::getId);
@@ -116,6 +117,9 @@ public class FuPatientServiceImpl implements IFuPatientService {
         p.setResearchConsent(StringUtils.defaultIfBlank(p.getResearchConsent(), "0"));
         p.setRiskLevel(StringUtils.defaultIfBlank(p.getRiskLevel(), FuConstants.RISK_NONE));
         p.setGender(StringUtils.defaultIfBlank(p.getGender(), "2"));
+        if (StringUtils.isBlank(p.getAppToken())) {
+            p.setAppToken(UUID.randomUUID().toString().replace("-", ""));
+        }
     }
 
     @Override
@@ -161,8 +165,8 @@ public class FuPatientServiceImpl implements IFuPatientService {
         if (p == null || plan == null) {
             throw new ServiceException("患者或计划不存在");
         }
-        if (p.getDischargeDate() == null) {
-            throw new ServiceException("患者缺少出院日期，无法生成随访时间轴");
+        if (p.getDischargeDate() == null && p.getSurgeryTime() == null) {
+            throw new ServiceException("患者缺少出院日期 / 手术时间，无法生成随访时间轴");
         }
         return generateTasks(p, plan);
     }
@@ -174,7 +178,7 @@ public class FuPatientServiceImpl implements IFuPatientService {
         int updated = 0;
         int tasks = 0;
         for (FuPatientBo bo : list) {
-            if (StringUtils.isBlank(bo.getPatientName()) || bo.getDischargeDate() == null) {
+            if (StringUtils.isBlank(bo.getPatientName()) || bo.getDischargeDate() == null && bo.getSurgeryTime() == null) {
                 continue;
             }
             FuPatient incoming = MapstructUtils.convert(bo, FuPatient.class);
@@ -208,7 +212,7 @@ public class FuPatientServiceImpl implements IFuPatientService {
      * 按诊断编码前缀 + 科室匹配启用且自动入组的计划。
      */
     private int autoEnroll(FuPatient p) {
-        if (p.getDischargeDate() == null || "1".equals(p.getOptOut())) {
+        if (p.getDischargeDate() == null && p.getSurgeryTime() == null || "1".equals(p.getOptOut())) {
             return 0;
         }
         List<FuPlan> plans = planMapper.selectList(Wrappers.<FuPlan>lambdaQuery()
@@ -244,9 +248,25 @@ public class FuPatientServiceImpl implements IFuPatientService {
             if (exists) {
                 continue;
             }
-            LocalDate day = p.getDischargeDate().plusDays(node.getOffsetDays());
-            int window = node.getWindowDays() == null ? 7 : node.getWindowDays();
-            LocalDateTime deadline = LocalDateTime.of(day.plusDays(window), LocalTime.of(20, 0));
+            LocalDateTime planTime;
+            LocalDateTime deadline;
+            if ("SURGERY".equals(node.getAnchor())) {
+                // 围术期研究：以手术时间为锚点按小时计（如术后 6h / 12h / 24h / 48h）
+                if (p.getSurgeryTime() == null || node.getOffsetHours() == null) {
+                    continue;
+                }
+                planTime = p.getSurgeryTime().plusHours(node.getOffsetHours());
+                deadline = planTime.plusHours(node.getWindowHours() == null ? 6 : node.getWindowHours());
+            } else {
+                if (p.getDischargeDate() == null || node.getOffsetDays() == null) {
+                    continue;
+                }
+                LocalDate day = p.getDischargeDate().plusDays(node.getOffsetDays());
+                int window = node.getWindowDays() == null ? 7 : node.getWindowDays();
+                deadline = LocalDateTime.of(day.plusDays(window), LocalTime.of(20, 0));
+                // 上午 9 点开始外呼，接通率最高
+                planTime = LocalDateTime.of(day, LocalTime.of(9, 0));
+            }
             if (deadline.isBefore(LocalDateTime.now())) {
                 // 历史患者补录：已过时间窗的节点不再生成
                 continue;
@@ -266,8 +286,6 @@ public class FuPatientServiceImpl implements IFuPatientService {
                 // 提醒节点：提醒内容存入备注，由调度器发送
                 t.setRemark(node.getMessage());
             }
-            // 上午 9 点开始外呼，接通率最高
-            LocalDateTime planTime = LocalDateTime.of(day, LocalTime.of(9, 0));
             t.setPlanTime(planTime.isBefore(LocalDateTime.now()) ? LocalDateTime.now() : planTime);
             t.setDeadline(deadline);
             t.setStatus(FuConstants.TASK_PENDING);

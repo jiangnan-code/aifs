@@ -16,6 +16,9 @@ public class FollowupProperties {
     /** 患者自填链接前缀，如 https://fu.xxx.com/fu/h5/ */
     private String publicFormUrl = "http://localhost/fu/h5/";
 
+    /** 患者端智能体地址前缀（前端路由 /fu/app/:token），可配置为公众号菜单 / 模板消息链接 */
+    private String publicAppUrl = "http://localhost/fu/app/";
+
     /** 宣教阅读页地址前缀（前端路由 /fu/edu/:token） */
     private String publicEduUrl = "http://localhost/fu/edu/";
 

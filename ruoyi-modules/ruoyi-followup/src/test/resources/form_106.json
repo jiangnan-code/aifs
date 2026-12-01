@@ -1,0 +1,173 @@
+[
+ {
+  "code": "sbp",
+  "title": "最近收缩压",
+  "type": "NUMBER",
+  "varCode": "sbp",
+  "ask": "最近量的血压，高压大概多少？",
+  "unit": "mmHg",
+  "min": 90,
+  "max": 140,
+  "abnormalLevel": "MEDIUM",
+  "abnormalTip": "收缩压不达标"
+ },
+ {
+  "code": "dbp",
+  "title": "最近舒张压",
+  "type": "NUMBER",
+  "varCode": "dbp",
+  "ask": "低压大概多少？",
+  "unit": "mmHg",
+  "min": 60,
+  "max": 90,
+  "abnormalLevel": "LOW",
+  "abnormalTip": "舒张压不达标"
+ },
+ {
+  "code": "home_bp",
+  "title": "是否在家规律测血压",
+  "type": "YESNO",
+  "varCode": "home_bp_monitor",
+  "ask": "您在家里有没有经常量血压？",
+  "options": [
+   {
+    "value": "1",
+    "label": "规律测量",
+    "keywords": [
+     "每天",
+     "经常",
+     "有量",
+     "天天"
+    ]
+   },
+   {
+    "value": "0",
+    "label": "很少测量",
+    "keywords": [
+     "很少",
+     "没量",
+     "不量",
+     "没有血压计"
+    ],
+    "abnormal": "LOW",
+    "tip": "未进行家庭血压监测",
+    "educationIds": [
+     1890000000000000305
+    ]
+   }
+  ]
+ },
+ {
+  "code": "med",
+  "title": "是否按医嘱服药",
+  "type": "YESNO",
+  "varCode": "med_adherence",
+  "ask": "出院带的药，现在每天都按时按量在吃吗？",
+  "options": [
+   {
+    "value": "1",
+    "label": "按时服药",
+    "keywords": [
+     "按时",
+     "一直吃",
+     "每天吃",
+     "吃着呢",
+     "在吃",
+     "都吃了"
+    ]
+   },
+   {
+    "value": "0",
+    "label": "未按时/已停药",
+    "keywords": [
+     "停了",
+     "没吃",
+     "忘了吃",
+     "断了",
+     "吃完了",
+     "不吃",
+     "有时候忘",
+     "自己减了"
+    ],
+    "abnormal": "MEDIUM",
+    "tip": "服药依从性差，需药学/医生干预",
+    "educationIds": [
+     1890000000000000305
+    ]
+   }
+  ]
+ },
+ {
+  "code": "headache",
+  "title": "是否头晕头痛",
+  "type": "YESNO",
+  "varCode": "dizziness",
+  "ask": "最近有没有头晕、头痛、脖子发紧的情况？",
+  "options": [
+   {
+    "value": "1",
+    "label": "是/有",
+    "keywords": [
+     "头晕",
+     "头痛",
+     "头疼",
+     "发紧"
+    ],
+    "abnormal": "LOW",
+    "tip": "血压相关症状"
+   },
+   {
+    "value": "0",
+    "label": "否/没有",
+    "keywords": [
+     "没有"
+    ]
+   }
+  ]
+ },
+ {
+  "code": "salt",
+  "title": "每日食盐摄入",
+  "type": "SINGLE",
+  "varCode": "salt_intake",
+  "ask": "平时吃饭口味咸不咸？",
+  "options": [
+   {
+    "value": "1",
+    "label": "清淡",
+    "keywords": [
+     "清淡",
+     "不咸",
+     "少盐"
+    ]
+   },
+   {
+    "value": "2",
+    "label": "一般",
+    "keywords": [
+     "一般",
+     "正常"
+    ]
+   },
+   {
+    "value": "3",
+    "label": "偏咸",
+    "keywords": [
+     "咸",
+     "重口",
+     "爱吃咸菜"
+    ],
+    "abnormal": "LOW",
+    "tip": "高盐饮食"
+   }
+  ]
+ },
+ {
+  "code": "other",
+  "title": "其他不适或诉求",
+  "type": "TEXT",
+  "varCode": "other_concern",
+  "ask": "最后，您还有什么不舒服，或者想让医生知道的吗？",
+  "required": false
+ }
+]

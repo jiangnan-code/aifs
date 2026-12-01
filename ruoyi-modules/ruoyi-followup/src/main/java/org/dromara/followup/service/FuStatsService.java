@@ -236,7 +236,9 @@ public class FuStatsService {
         LocalDateTime to = month.plusMonths(1).atDay(1).atStartOfDay();
         List<FuTask> tasks = taskMapper.selectList(Wrappers.<FuTask>lambdaQuery()
             .select(FuTask::getId, FuTask::getOrgName, FuTask::getDeptName, FuTask::getStatus, FuTask::getRiskLevel, FuTask::getChannel)
-            .ge(FuTask::getPlanTime, from).lt(FuTask::getPlanTime, to).ne(FuTask::getStatus, FuConstants.TASK_CANCELLED));
+            // 只统计已到期的任务，月中导出时不把未来任务计入应访
+            .ge(FuTask::getPlanTime, from).lt(FuTask::getPlanTime, to.isBefore(LocalDateTime.now()) ? to : LocalDateTime.now())
+            .ne(FuTask::getStatus, FuConstants.TASK_CANCELLED));
         List<FuAlert> alerts = alertMapper.selectList(Wrappers.<FuAlert>lambdaQuery()
             .select(FuAlert::getId, FuAlert::getOrgName, FuAlert::getDeptName, FuAlert::getStatus, FuAlert::getAlertLevel,
                 FuAlert::getCreateTime, FuAlert::getHandleTime, FuAlert::getDueTime)

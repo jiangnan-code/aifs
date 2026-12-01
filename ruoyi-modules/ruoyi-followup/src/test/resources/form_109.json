@@ -1,0 +1,164 @@
+[
+ {
+  "code": "pain",
+  "title": "关节疼痛评分",
+  "type": "SCALE",
+  "varCode": "pain_nrs",
+  "ask": "手术的关节现在疼得厉害吗？0 到 10 分，您打几分？",
+  "min": 0,
+  "max": 6,
+  "abnormalLevel": "MEDIUM",
+  "abnormalTip": "重度疼痛，评估镇痛"
+ },
+ {
+  "code": "wound",
+  "title": "切口情况",
+  "type": "SINGLE",
+  "varCode": "wound_status",
+  "ask": "切口长得怎么样？有没有红肿、渗液？",
+  "options": [
+   {
+    "value": "1",
+    "label": "愈合良好",
+    "keywords": [
+     "长好了",
+     "愈合",
+     "挺好",
+     "正常"
+    ]
+   },
+   {
+    "value": "2",
+    "label": "红肿",
+    "keywords": [
+     "红",
+     "肿"
+    ],
+    "abnormal": "LOW",
+    "tip": "切口红肿"
+   },
+   {
+    "value": "3",
+    "label": "渗液/发热",
+    "keywords": [
+     "渗液",
+     "流水",
+     "流脓",
+     "化脓"
+    ],
+    "abnormal": "HIGH",
+    "tip": "假体周围感染风险，尽快就诊"
+   }
+  ]
+ },
+ {
+  "code": "calf",
+  "title": "小腿是否肿痛",
+  "type": "YESNO",
+  "varCode": "calf_swelling",
+  "ask": "小腿有没有一边特别肿、发紧或者疼？",
+  "options": [
+   {
+    "value": "1",
+    "label": "是/有",
+    "keywords": [
+     "肿",
+     "发紧",
+     "小腿疼"
+    ],
+    "abnormal": "HIGH",
+    "tip": "警惕下肢深静脉血栓"
+   },
+   {
+    "value": "0",
+    "label": "否/没有",
+    "keywords": [
+     "没有"
+    ]
+   }
+  ]
+ },
+ {
+  "code": "rom",
+  "title": "屈膝/活动范围",
+  "type": "NUMBER",
+  "varCode": "knee_flexion",
+  "ask": "膝盖现在大概能弯多少度？说不准就估一个。",
+  "unit": "度",
+  "min": 90,
+  "abnormalLevel": "LOW",
+  "abnormalTip": "关节活动度不足，加强康复"
+ },
+ {
+  "code": "anticoag",
+  "title": "抗凝药使用",
+  "type": "YESNO",
+  "varCode": "anticoag_adherence",
+  "ask": "预防血栓的药有在按时用吗？",
+  "options": [
+   {
+    "value": "1",
+    "label": "按时",
+    "keywords": [
+     "按时",
+     "在吃",
+     "在打"
+    ]
+   },
+   {
+    "value": "0",
+    "label": "未按时",
+    "keywords": [
+     "停了",
+     "没吃",
+     "忘了"
+    ],
+    "abnormal": "MEDIUM",
+    "tip": "抗凝中断，血栓风险"
+   }
+  ]
+ },
+ {
+  "code": "walk",
+  "title": "行走能力",
+  "type": "SINGLE",
+  "varCode": "walking",
+  "ask": "现在走路需要辅助吗？",
+  "options": [
+   {
+    "value": "1",
+    "label": "独立行走",
+    "keywords": [
+     "自己走",
+     "不用拐"
+    ]
+   },
+   {
+    "value": "2",
+    "label": "拐杖/助行器",
+    "keywords": [
+     "拐",
+     "助行器",
+     "扶着"
+    ]
+   },
+   {
+    "value": "3",
+    "label": "无法行走",
+    "keywords": [
+     "走不了",
+     "不能走"
+    ],
+    "abnormal": "LOW"
+   }
+  ]
+ },
+ {
+  "code": "other",
+  "title": "其他不适或诉求",
+  "type": "TEXT",
+  "varCode": "other_concern",
+  "ask": "最后，您还有什么不舒服，或者想让医生知道的吗？",
+  "required": false
+ }
+]

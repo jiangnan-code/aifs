@@ -1,0 +1,244 @@
+[
+ {
+  "code": "weakness",
+  "title": "肢体无力/麻木是否加重",
+  "type": "SINGLE",
+  "varCode": "limb_weakness_change",
+  "ask": "出院以后，手脚没力气或者发麻的情况，是好转了、差不多，还是更重了？",
+  "options": [
+   {
+    "value": "1",
+    "label": "好转",
+    "keywords": [
+     "好多了",
+     "好转",
+     "有力气了",
+     "恢复"
+    ]
+   },
+   {
+    "value": "2",
+    "label": "无变化",
+    "keywords": [
+     "差不多",
+     "老样子",
+     "没变化",
+     "一样"
+    ]
+   },
+   {
+    "value": "3",
+    "label": "加重",
+    "keywords": [
+     "更重了",
+     "加重",
+     "更没力气",
+     "更麻"
+    ],
+    "abnormal": "HIGH",
+    "tip": "神经功能症状加重，警惕卒中复发，立即评估"
+   }
+  ]
+ },
+ {
+  "code": "new_symptom",
+  "title": "是否新发口角歪斜/言语不清/视物模糊",
+  "type": "YESNO",
+  "varCode": "new_neuro_symptom",
+  "ask": "有没有新出现嘴歪、说话不清楚、看东西模糊或者突然头晕走不稳？",
+  "options": [
+   {
+    "value": "1",
+    "label": "是/有",
+    "keywords": [
+     "嘴歪",
+     "说话不清",
+     "看不清",
+     "重影",
+     "走不稳",
+     "头晕"
+    ],
+    "abnormal": "HIGH",
+    "tip": "疑似卒中复发，指导立即拨打120"
+   },
+   {
+    "value": "0",
+    "label": "否/没有",
+    "keywords": [
+     "没有"
+    ]
+   }
+  ]
+ },
+ {
+  "code": "med",
+  "title": "是否按医嘱服药",
+  "type": "YESNO",
+  "varCode": "med_adherence",
+  "ask": "出院带的药，现在每天都按时按量在吃吗？",
+  "options": [
+   {
+    "value": "1",
+    "label": "按时服药",
+    "keywords": [
+     "按时",
+     "一直吃",
+     "每天吃",
+     "吃着呢",
+     "在吃",
+     "都吃了"
+    ]
+   },
+   {
+    "value": "0",
+    "label": "未按时/已停药",
+    "keywords": [
+     "停了",
+     "没吃",
+     "忘了吃",
+     "断了",
+     "吃完了",
+     "不吃",
+     "有时候忘",
+     "自己减了"
+    ],
+    "abnormal": "MEDIUM",
+    "tip": "服药依从性差，需药学/医生干预",
+    "educationIds": [
+     1890000000000000301
+    ]
+   }
+  ]
+ },
+ {
+  "code": "sbp",
+  "title": "最近收缩压",
+  "type": "NUMBER",
+  "varCode": "sbp",
+  "ask": "最近量的血压，高压是多少？",
+  "unit": "mmHg",
+  "min": 90,
+  "max": 140,
+  "abnormalLevel": "MEDIUM",
+  "abnormalTip": "血压控制不达标，需调整方案"
+ },
+ {
+  "code": "rehab",
+  "title": "是否坚持康复训练",
+  "type": "SINGLE",
+  "varCode": "rehab_adherence",
+  "ask": "医生教的康复锻炼，平时有在做吗？",
+  "options": [
+   {
+    "value": "1",
+    "label": "每天坚持",
+    "keywords": [
+     "每天",
+     "天天",
+     "坚持",
+     "一直做"
+    ]
+   },
+   {
+    "value": "2",
+    "label": "偶尔做",
+    "keywords": [
+     "偶尔",
+     "有时候",
+     "不太规律"
+    ],
+    "abnormal": "LOW",
+    "tip": "康复训练依从性差"
+   },
+   {
+    "value": "3",
+    "label": "没有做",
+    "keywords": [
+     "没做",
+     "不做",
+     "没时间",
+     "不会做"
+    ],
+    "abnormal": "LOW",
+    "tip": "未进行康复训练，建议康复科随访",
+    "educationIds": [
+     1890000000000000302
+    ]
+   }
+  ]
+ },
+ {
+  "code": "adl",
+  "title": "日常生活自理程度",
+  "type": "SINGLE",
+  "varCode": "adl_level",
+  "ask": "吃饭、穿衣、上厕所这些，现在能自己完成吗？",
+  "options": [
+   {
+    "value": "1",
+    "label": "完全自理",
+    "keywords": [
+     "自己能",
+     "都能自己",
+     "没问题"
+    ]
+   },
+   {
+    "value": "2",
+    "label": "部分需要帮助",
+    "keywords": [
+     "要人帮",
+     "有时要扶",
+     "一部分"
+    ]
+   },
+   {
+    "value": "3",
+    "label": "完全依赖",
+    "keywords": [
+     "全靠人",
+     "都要人",
+     "不能自己"
+    ],
+    "abnormal": "LOW",
+    "tip": "生活依赖，评估照护与康复需求"
+   }
+  ]
+ },
+ {
+  "code": "swallow",
+  "title": "进食饮水是否呛咳",
+  "type": "YESNO",
+  "varCode": "dysphagia",
+  "ask": "吃饭喝水的时候会不会呛着、咳嗽？",
+  "options": [
+   {
+    "value": "1",
+    "label": "是/有",
+    "keywords": [
+     "呛",
+     "咳",
+     "噎"
+    ],
+    "abnormal": "MEDIUM",
+    "tip": "吞咽障碍，误吸风险，建议吞咽评估"
+   },
+   {
+    "value": "0",
+    "label": "否/没有",
+    "keywords": [
+     "不呛",
+     "没有"
+    ]
+   }
+  ]
+ },
+ {
+  "code": "other",
+  "title": "其他不适或诉求",
+  "type": "TEXT",
+  "varCode": "other_concern",
+  "ask": "最后，您还有什么不舒服，或者想让医生知道的吗？",
+  "required": false
+ }
+]

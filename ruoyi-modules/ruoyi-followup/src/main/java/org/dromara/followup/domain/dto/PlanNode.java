@@ -18,8 +18,14 @@ public class PlanNode implements Serializable {
     private String name;
     /** 科研时间点编码，如 D7 */
     private String timepoint;
-    /** 出院后天数 */
+    /** 出院后天数（anchor=DISCHARGE） */
     private Integer offsetDays;
+    /** 时间锚点：DISCHARGE 出院日期（按天） / SURGERY 手术时间（按小时，围术期研究用） */
+    private String anchor = "DISCHARGE";
+    /** 距手术的小时数（anchor=SURGERY，可为负，如 -24 = 术前 1 天） */
+    private Integer offsetHours;
+    /** 小时级时间窗（anchor=SURGERY，默认 6 小时） */
+    private Integer windowHours;
     /** 时间窗（天），超过视为该时间点失访 */
     private Integer windowDays = 7;
     /** 表单ID */

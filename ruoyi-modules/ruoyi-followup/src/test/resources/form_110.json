@@ -1,0 +1,288 @@
+[
+ {
+  "code": "lochia",
+  "title": "恶露情况",
+  "type": "SINGLE",
+  "varCode": "lochia",
+  "ask": "现在恶露量多不多？颜色怎么样，有没有异味？",
+  "options": [
+   {
+    "value": "1",
+    "label": "正常减少",
+    "keywords": [
+     "少了",
+     "正常",
+     "快没了"
+    ]
+   },
+   {
+    "value": "2",
+    "label": "量多/有血块",
+    "keywords": [
+     "量多",
+     "血块",
+     "像月经"
+    ],
+    "abnormal": "MEDIUM",
+    "tip": "恶露异常，警惕晚期产后出血"
+   },
+   {
+    "value": "3",
+    "label": "异味/发热",
+    "keywords": [
+     "臭",
+     "异味",
+     "发烧"
+    ],
+    "abnormal": "HIGH",
+    "tip": "产褥感染可能"
+   }
+  ]
+ },
+ {
+  "code": "wound",
+  "title": "伤口情况（剖宫产/侧切）",
+  "type": "SINGLE",
+  "varCode": "wound_status",
+  "ask": "伤口恢复得怎么样？",
+  "options": [
+   {
+    "value": "1",
+    "label": "良好",
+    "keywords": [
+     "长好了",
+     "挺好",
+     "不疼"
+    ]
+   },
+   {
+    "value": "2",
+    "label": "红肿疼痛",
+    "keywords": [
+     "红",
+     "肿",
+     "疼"
+    ],
+    "abnormal": "LOW"
+   },
+   {
+    "value": "3",
+    "label": "渗液裂开",
+    "keywords": [
+     "渗液",
+     "裂开",
+     "流脓"
+    ],
+    "abnormal": "HIGH",
+    "tip": "切口感染/裂开"
+   },
+   {
+    "value": "9",
+    "label": "顺产无伤口",
+    "keywords": [
+     "顺产",
+     "没伤口"
+    ]
+   }
+  ]
+ },
+ {
+  "code": "breast",
+  "title": "母乳喂养",
+  "type": "SINGLE",
+  "varCode": "breastfeeding",
+  "ask": "现在是母乳喂养吗？乳房有没有胀痛发红？",
+  "options": [
+   {
+    "value": "1",
+    "label": "纯母乳顺利",
+    "keywords": [
+     "纯母乳",
+     "顺利",
+     "挺好"
+    ]
+   },
+   {
+    "value": "2",
+    "label": "混合喂养",
+    "keywords": [
+     "混合",
+     "加奶粉"
+    ]
+   },
+   {
+    "value": "3",
+    "label": "人工喂养",
+    "keywords": [
+     "奶粉",
+     "没奶"
+    ]
+   },
+   {
+    "value": "4",
+    "label": "乳房红肿热痛",
+    "keywords": [
+     "红肿",
+     "硬块",
+     "发烧",
+     "很疼"
+    ],
+    "abnormal": "MEDIUM",
+    "tip": "乳腺炎可能",
+    "educationIds": [
+     1890000000000000308
+    ]
+   }
+  ]
+ },
+ {
+  "code": "mood1",
+  "title": "近两周情绪低落",
+  "type": "SINGLE",
+  "varCode": "mood_low",
+  "ask": "最近两周，有没有经常觉得心情低落、想哭或者高兴不起来？",
+  "options": [
+   {
+    "value": "0",
+    "label": "没有",
+    "keywords": [
+     "没有",
+     "不会",
+     "挺开心"
+    ],
+    "score": 0
+   },
+   {
+    "value": "1",
+    "label": "偶尔",
+    "keywords": [
+     "偶尔",
+     "有时候"
+    ],
+    "score": 1
+   },
+   {
+    "value": "2",
+    "label": "经常",
+    "keywords": [
+     "经常",
+     "挺多"
+    ],
+    "score": 2,
+    "abnormal": "LOW",
+    "tip": "情绪低落，关注产后抑郁"
+   },
+   {
+    "value": "3",
+    "label": "几乎每天",
+    "keywords": [
+     "每天",
+     "天天",
+     "一直"
+    ],
+    "score": 3,
+    "abnormal": "MEDIUM",
+    "tip": "产后抑郁高风险，建议心理评估"
+   }
+  ],
+  "scored": true
+ },
+ {
+  "code": "mood2",
+  "title": "近两周焦虑担心",
+  "type": "SINGLE",
+  "varCode": "mood_anxiety",
+  "ask": "会不会经常莫名紧张、担心，或者睡不着？",
+  "options": [
+   {
+    "value": "0",
+    "label": "没有",
+    "keywords": [
+     "没有",
+     "不会"
+    ],
+    "score": 0
+   },
+   {
+    "value": "1",
+    "label": "偶尔",
+    "keywords": [
+     "偶尔",
+     "有时候"
+    ],
+    "score": 1
+   },
+   {
+    "value": "2",
+    "label": "经常",
+    "keywords": [
+     "经常",
+     "挺多"
+    ],
+    "score": 2,
+    "abnormal": "LOW"
+   },
+   {
+    "value": "3",
+    "label": "几乎每天",
+    "keywords": [
+     "每天",
+     "天天"
+    ],
+    "score": 3,
+    "abnormal": "MEDIUM",
+    "tip": "焦虑明显"
+   }
+  ],
+  "scored": true
+ },
+ {
+  "code": "baby",
+  "title": "新生儿情况",
+  "type": "SINGLE",
+  "varCode": "newborn_status",
+  "ask": "宝宝吃奶、睡觉、黄疸怎么样？",
+  "options": [
+   {
+    "value": "1",
+    "label": "正常",
+    "keywords": [
+     "挺好",
+     "正常",
+     "都好"
+    ]
+   },
+   {
+    "value": "2",
+    "label": "黄疸明显/吃奶差",
+    "keywords": [
+     "黄",
+     "吃奶少",
+     "不爱吃"
+    ],
+    "abnormal": "MEDIUM",
+    "tip": "新生儿需儿科评估"
+   },
+   {
+    "value": "3",
+    "label": "发热/抽搐/精神差",
+    "keywords": [
+     "发烧",
+     "抽",
+     "没精神",
+     "哭不出"
+    ],
+    "abnormal": "HIGH",
+    "tip": "新生儿急症，立即就诊"
+   }
+  ]
+ },
+ {
+  "code": "other",
+  "title": "其他不适或诉求",
+  "type": "TEXT",
+  "varCode": "other_concern",
+  "ask": "最后，您还有什么不舒服，或者想让医生知道的吗？",
+  "required": false
+ }
+]

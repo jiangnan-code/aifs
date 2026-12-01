@@ -37,6 +37,7 @@ public class FuPublicController {
     private final DialogueEngine dialogueEngine;
     private final FollowupProperties properties;
     private final org.dromara.followup.service.IFuEducationService educationService;
+    private final org.dromara.followup.service.FuPatientAgentService agentService;
 
     @RateLimiter(time = 60, count = 30, limitType = LimitType.IP)
     @GetMapping("/form/{token}")
@@ -85,6 +86,47 @@ public class FuPublicController {
     @GetMapping("/edu/{token}")
     public R<Map<String, Object>> education(@PathVariable String token) {
         return R.ok(educationService.read(token));
+    }
+
+    // ------------------------------------------------------------ 患者端健康教育智能体
+
+    @RateLimiter(time = 60, count = 60, limitType = LimitType.IP)
+    @GetMapping("/app/{token}")
+    public R<Map<String, Object>> appHome(@PathVariable String token) {
+        return R.ok(agentService.home(token));
+    }
+
+    @RateLimiter(time = 60, count = 20, limitType = LimitType.IP)
+    @PostMapping("/app/{token}/ask")
+    public R<Map<String, Object>> appAsk(@PathVariable String token, @RequestBody Map<String, String> body) {
+        return R.ok(agentService.ask(token, body.get("question")));
+    }
+
+    @PostMapping("/app/{token}/feedback/{logId}")
+    public R<Void> appFeedback(@PathVariable String token, @PathVariable Long logId, @RequestParam boolean helpful) {
+        agentService.feedback(token, logId, helpful);
+        return R.ok();
+    }
+
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.IP)
+    @GetMapping("/app/{token}/article/{id}")
+    public R<Map<String, Object>> appArticle(@PathVariable String token, @PathVariable Long id) {
+        return R.ok(agentService.article(token, id));
+    }
+
+    @RateLimiter(time = 60, count = 20, limitType = LimitType.IP)
+    @PostMapping("/app/{token}/checkin")
+    public R<Map<String, Object>> appCheckin(@PathVariable String token, @RequestBody Map<String, Object> body) {
+        Object score = body.get("score");
+        Object done = body.get("done");
+        return R.ok(agentService.checkin(token, String.valueOf(body.get("type")),
+            score == null || String.valueOf(score).isBlank() ? null : new java.math.BigDecimal(String.valueOf(score)),
+            done == null ? null : Boolean.valueOf(String.valueOf(done)), body.get("note") == null ? null : String.valueOf(body.get("note"))));
+    }
+
+    @GetMapping("/app/{token}/support")
+    public R<java.util.List<Map<String, Object>>> appSupport(@PathVariable String token) {
+        return R.ok(agentService.supportContents(token));
     }
 
     private FuTask find(String token) {

@@ -1,0 +1,174 @@
+[
+ {
+  "code": "cough",
+  "title": "咳嗽咳痰较出院时",
+  "type": "SINGLE",
+  "varCode": "cough_change",
+  "ask": "咳嗽咳痰比出院的时候好一些了吗？",
+  "options": [
+   {
+    "value": "1",
+    "label": "好转",
+    "keywords": [
+     "好多了",
+     "好转",
+     "少了"
+    ]
+   },
+   {
+    "value": "2",
+    "label": "差不多",
+    "keywords": [
+     "差不多",
+     "一样"
+    ]
+   },
+   {
+    "value": "3",
+    "label": "加重/痰变黄脓",
+    "keywords": [
+     "加重",
+     "黄痰",
+     "脓痰",
+     "痰多了"
+    ],
+    "abnormal": "MEDIUM",
+    "tip": "急性加重可能"
+   }
+  ]
+ },
+ {
+  "code": "breath",
+  "title": "气促程度（mMRC）",
+  "type": "SINGLE",
+  "varCode": "mmrc",
+  "ask": "走路的时候气喘吗？大概能走多远？",
+  "options": [
+   {
+    "value": "0",
+    "label": "仅剧烈运动时气短",
+    "keywords": [
+     "剧烈运动",
+     "跑步才"
+    ],
+    "score": 0
+   },
+   {
+    "value": "1",
+    "label": "快走或上坡气短",
+    "keywords": [
+     "快走",
+     "上坡",
+     "爬楼"
+    ],
+    "score": 1
+   },
+   {
+    "value": "2",
+    "label": "平地走得比同龄人慢",
+    "keywords": [
+     "走得慢",
+     "比别人慢"
+    ],
+    "score": 2
+   },
+   {
+    "value": "3",
+    "label": "平地走100米需停下",
+    "keywords": [
+     "一百米",
+     "走一会就停"
+    ],
+    "score": 3,
+    "abnormal": "LOW"
+   },
+   {
+    "value": "4",
+    "label": "穿衣也气短不能出门",
+    "keywords": [
+     "穿衣服都喘",
+     "出不了门"
+    ],
+    "score": 4,
+    "abnormal": "MEDIUM",
+    "tip": "重度气促"
+   }
+  ]
+ },
+ {
+  "code": "inhaler",
+  "title": "吸入剂使用",
+  "type": "SINGLE",
+  "varCode": "inhaler_adherence",
+  "ask": "吸入的药每天都有用吗？会用吗？",
+  "options": [
+   {
+    "value": "1",
+    "label": "规律正确使用",
+    "keywords": [
+     "每天",
+     "会用",
+     "一直用"
+    ]
+   },
+   {
+    "value": "2",
+    "label": "不规律或不会用",
+    "keywords": [
+     "不会用",
+     "偶尔",
+     "忘了",
+     "停了"
+    ],
+    "abnormal": "LOW",
+    "tip": "吸入装置使用问题",
+    "educationIds": [
+     1890000000000000307
+    ]
+   }
+  ]
+ },
+ {
+  "code": "oxygen",
+  "title": "家庭氧疗时长",
+  "type": "NUMBER",
+  "varCode": "home_oxygen_hours",
+  "ask": "如果在家吸氧，每天大概吸几个小时？不吸就说零。",
+  "unit": "小时"
+ },
+ {
+  "code": "fever",
+  "title": "是否发热",
+  "type": "YESNO",
+  "varCode": "fever",
+  "ask": "有没有发烧？",
+  "options": [
+   {
+    "value": "1",
+    "label": "是/有",
+    "keywords": [
+     "发烧",
+     "发热"
+    ],
+    "abnormal": "MEDIUM",
+    "tip": "感染征象"
+   },
+   {
+    "value": "0",
+    "label": "否/没有",
+    "keywords": [
+     "没有",
+     "不烧"
+    ]
+   }
+  ]
+ },
+ {
+  "code": "other",
+  "title": "其他不适或诉求",
+  "type": "TEXT",
+  "varCode": "other_concern",
+  "ask": "最后，您还有什么不舒服，或者想让医生知道的吗？",
+  "required": false
+ }
+]

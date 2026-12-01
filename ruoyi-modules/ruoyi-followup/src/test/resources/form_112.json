@@ -1,0 +1,195 @@
+[
+ {
+  "code": "fever",
+  "title": "出院后是否发热",
+  "type": "YESNO",
+  "varCode": "fever",
+  "ask": "孩子出院后有没有发烧？",
+  "options": [
+   {
+    "value": "1",
+    "label": "是/有",
+    "keywords": [
+     "发烧",
+     "发热"
+    ],
+    "abnormal": "MEDIUM",
+    "tip": "患儿发热"
+   },
+   {
+    "value": "0",
+    "label": "否/没有",
+    "keywords": [
+     "没有",
+     "不烧"
+    ]
+   }
+  ]
+ },
+ {
+  "code": "max_temp",
+  "title": "最高体温",
+  "type": "NUMBER",
+  "varCode": "fever_max_temp",
+  "ask": "最高烧到多少度？",
+  "unit": "℃",
+  "min": 35,
+  "max": 38.5,
+  "abnormalLevel": "MEDIUM",
+  "dependsOn": "fever",
+  "dependsValues": [
+   "1"
+  ]
+ },
+ {
+  "code": "eat",
+  "title": "进食精神",
+  "type": "SINGLE",
+  "varCode": "feeding_spirit",
+  "ask": "孩子吃饭、精神状态怎么样？",
+  "options": [
+   {
+    "value": "1",
+    "label": "正常",
+    "keywords": [
+     "正常",
+     "挺好",
+     "能吃能玩"
+    ]
+   },
+   {
+    "value": "2",
+    "label": "稍差",
+    "keywords": [
+     "不太爱吃",
+     "有点蔫"
+    ],
+    "abnormal": "LOW"
+   },
+   {
+    "value": "3",
+    "label": "明显差/嗜睡",
+    "keywords": [
+     "不吃",
+     "没精神",
+     "一直睡",
+     "叫不醒"
+    ],
+    "abnormal": "HIGH",
+    "tip": "患儿精神差，立即就诊"
+   }
+  ]
+ },
+ {
+  "code": "med",
+  "title": "是否按医嘱服药",
+  "type": "YESNO",
+  "varCode": "med_adherence",
+  "ask": "出院带的药，现在每天都按时按量在吃吗？",
+  "options": [
+   {
+    "value": "1",
+    "label": "按时服药",
+    "keywords": [
+     "按时",
+     "一直吃",
+     "每天吃",
+     "吃着呢",
+     "在吃",
+     "都吃了"
+    ]
+   },
+   {
+    "value": "0",
+    "label": "未按时/已停药",
+    "keywords": [
+     "停了",
+     "没吃",
+     "忘了吃",
+     "断了",
+     "吃完了",
+     "不吃",
+     "有时候忘",
+     "自己减了"
+    ],
+    "abnormal": "MEDIUM",
+    "tip": "服药依从性差，需药学/医生干预",
+    "educationIds": [
+     1890000000000000309
+    ]
+   }
+  ]
+ },
+ {
+  "code": "cough",
+  "title": "咳嗽/喘息",
+  "type": "SINGLE",
+  "varCode": "cough",
+  "ask": "还咳嗽或者喘吗？",
+  "options": [
+   {
+    "value": "1",
+    "label": "无",
+    "keywords": [
+     "不咳",
+     "没有",
+     "好了"
+    ]
+   },
+   {
+    "value": "2",
+    "label": "偶有咳嗽",
+    "keywords": [
+     "偶尔",
+     "有点咳"
+    ]
+   },
+   {
+    "value": "3",
+    "label": "咳喘加重",
+    "keywords": [
+     "喘",
+     "呼吸快",
+     "加重"
+    ],
+    "abnormal": "MEDIUM",
+    "tip": "呼吸道症状加重"
+   }
+  ]
+ },
+ {
+  "code": "revisit",
+  "title": "是否知晓复诊时间",
+  "type": "YESNO",
+  "varCode": "revisit_aware",
+  "ask": "医生说的复诊时间还记得吗？",
+  "options": [
+   {
+    "value": "1",
+    "label": "记得",
+    "keywords": [
+     "记得",
+     "知道"
+    ]
+   },
+   {
+    "value": "0",
+    "label": "不清楚",
+    "keywords": [
+     "不记得",
+     "忘了"
+    ],
+    "abnormal": "LOW",
+    "tip": "告知复诊安排"
+   }
+  ]
+ },
+ {
+  "code": "other",
+  "title": "其他不适或诉求",
+  "type": "TEXT",
+  "varCode": "other_concern",
+  "ask": "最后，您还有什么不舒服，或者想让医生知道的吗？",
+  "required": false
+ }
+]

@@ -1,0 +1,231 @@
+[
+ {
+  "code": "weight",
+  "title": "体重较出院时变化",
+  "type": "SINGLE",
+  "varCode": "weight_change",
+  "ask": "这几天体重有变化吗？三天内有没有一下子涨了两斤以上？",
+  "options": [
+   {
+    "value": "1",
+    "label": "稳定",
+    "keywords": [
+     "没变",
+     "稳定",
+     "差不多"
+    ]
+   },
+   {
+    "value": "2",
+    "label": "下降",
+    "keywords": [
+     "瘦了",
+     "降了",
+     "轻了"
+    ]
+   },
+   {
+    "value": "3",
+    "label": "3天增加≥1kg",
+    "keywords": [
+     "涨了",
+     "重了",
+     "胖了",
+     "增加"
+    ],
+    "abnormal": "HIGH",
+    "tip": "体重快速增加，警惕心衰加重/水钠潴留"
+   }
+  ]
+ },
+ {
+  "code": "dyspnea",
+  "title": "气短程度",
+  "type": "SINGLE",
+  "varCode": "dyspnea_nyha",
+  "ask": "平时走路、上楼会喘吗？晚上能平躺睡觉吗？",
+  "options": [
+   {
+    "value": "1",
+    "label": "无气短",
+    "keywords": [
+     "不喘",
+     "没有",
+     "正常"
+    ]
+   },
+   {
+    "value": "2",
+    "label": "较重活动后气短",
+    "keywords": [
+     "爬楼喘",
+     "快走喘"
+    ]
+   },
+   {
+    "value": "3",
+    "label": "轻微活动即气短",
+    "keywords": [
+     "走几步就喘",
+     "动一下就喘"
+    ],
+    "abnormal": "MEDIUM",
+    "tip": "心功能恶化"
+   },
+   {
+    "value": "4",
+    "label": "不能平卧/夜间憋醒",
+    "keywords": [
+     "不能平躺",
+     "躺不下",
+     "憋醒",
+     "坐着睡"
+    ],
+    "abnormal": "HIGH",
+    "tip": "端坐呼吸/夜间阵发性呼吸困难，急诊评估"
+   }
+  ]
+ },
+ {
+  "code": "edema",
+  "title": "下肢水肿",
+  "type": "SINGLE",
+  "varCode": "edema",
+  "ask": "脚踝、小腿有没有肿？",
+  "options": [
+   {
+    "value": "1",
+    "label": "无",
+    "keywords": [
+     "没肿",
+     "没有",
+     "不肿"
+    ]
+   },
+   {
+    "value": "2",
+    "label": "轻度",
+    "keywords": [
+     "有点肿",
+     "一点"
+    ],
+    "abnormal": "LOW"
+   },
+   {
+    "value": "3",
+    "label": "明显加重",
+    "keywords": [
+     "很肿",
+     "肿得厉害",
+     "按下去一个坑"
+    ],
+    "abnormal": "MEDIUM",
+    "tip": "水肿加重"
+   }
+  ]
+ },
+ {
+  "code": "med",
+  "title": "是否按医嘱服药",
+  "type": "YESNO",
+  "varCode": "med_adherence",
+  "ask": "出院带的药，现在每天都按时按量在吃吗？",
+  "options": [
+   {
+    "value": "1",
+    "label": "按时服药",
+    "keywords": [
+     "按时",
+     "一直吃",
+     "每天吃",
+     "吃着呢",
+     "在吃",
+     "都吃了"
+    ]
+   },
+   {
+    "value": "0",
+    "label": "未按时/已停药",
+    "keywords": [
+     "停了",
+     "没吃",
+     "忘了吃",
+     "断了",
+     "吃完了",
+     "不吃",
+     "有时候忘",
+     "自己减了"
+    ],
+    "abnormal": "MEDIUM",
+    "tip": "服药依从性差，需药学/医生干预",
+    "educationIds": [
+     1890000000000000306
+    ]
+   }
+  ]
+ },
+ {
+  "code": "fluid",
+  "title": "是否限制饮水",
+  "type": "YESNO",
+  "varCode": "fluid_restriction",
+  "ask": "每天喝水有没有按医生要求控制量？",
+  "options": [
+   {
+    "value": "1",
+    "label": "有控制",
+    "keywords": [
+     "有",
+     "控制",
+     "按要求"
+    ]
+   },
+   {
+    "value": "0",
+    "label": "未控制",
+    "keywords": [
+     "没控制",
+     "想喝就喝",
+     "不知道要控制"
+    ],
+    "abnormal": "LOW",
+    "tip": "未限液"
+   }
+  ]
+ },
+ {
+  "code": "readmit",
+  "title": "是否再住院/急诊",
+  "type": "YESNO",
+  "varCode": "readmission_cv",
+  "ask": "出院后有没有因为心脏问题又住院或者去急诊？",
+  "options": [
+   {
+    "value": "1",
+    "label": "是/有",
+    "keywords": [
+     "住院",
+     "急诊",
+     "抢救"
+    ],
+    "abnormal": "MEDIUM",
+    "tip": "心衰再入院事件"
+   },
+   {
+    "value": "0",
+    "label": "否/没有",
+    "keywords": [
+     "没有"
+    ]
+   }
+  ]
+ },
+ {
+  "code": "other",
+  "title": "其他不适或诉求",
+  "type": "TEXT",
+  "varCode": "other_concern",
+  "ask": "最后，您还有什么不舒服，或者想让医生知道的吗？",
+  "required": false
+ }
+]

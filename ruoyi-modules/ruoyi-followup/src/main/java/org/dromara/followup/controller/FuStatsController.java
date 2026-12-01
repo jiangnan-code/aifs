@@ -95,6 +95,17 @@ public class FuStatsController extends BaseController {
     }
 
     /**
+     * 导出智能体干预过程数据（CSV）：checkin 打卡 / chat 问答 / reading 宣教阅读
+     */
+    @SaCheckPermission("followup:research:export")
+    @Log(title = "智能体干预数据导出", businessType = BusinessType.EXPORT)
+    @PostMapping("/research/agent/export")
+    public void exportAgent(@RequestParam(defaultValue = "checkin") String kind, @RequestParam(required = false) String cohortTag,
+                            @RequestParam(defaultValue = "false") boolean includeAll, HttpServletResponse response) throws IOException {
+        write(response, "agent_" + kind + ".csv", FuResearchService.toCsv(researchService.agentData(kind, cohortTag, includeAll)));
+    }
+
+    /**
      * 导出变量字典（CSV）
      */
     @SaCheckPermission("followup:research:export")

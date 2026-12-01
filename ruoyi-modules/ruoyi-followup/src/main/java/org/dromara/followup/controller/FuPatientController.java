@@ -36,6 +36,7 @@ public class FuPatientController extends BaseController {
 
     private final IFuPatientService patientService;
     private final IFuTaskService taskService;
+    private final org.dromara.followup.config.FollowupProperties properties;
 
     @SaCheckPermission("followup:patient:list")
     @GetMapping("/list")
@@ -96,6 +97,19 @@ public class FuPatientController extends BaseController {
     public R<Integer> enroll(@PathVariable Long id, @PathVariable Long planId) {
         int n = patientService.enroll(id, planId);
         return R.ok("已生成 " + n + " 个随访任务", n);
+    }
+
+    /**
+     * 患者端智能体链接（护士发给患者或生成二维码，患者在微信中打开）
+     */
+    @SaCheckPermission("followup:patient:query")
+    @GetMapping("/{id}/appLink")
+    public R<String> appLink(@PathVariable Long id) {
+        FuPatientVo p = patientService.queryById(id);
+        if (p == null || p.getAppToken() == null) {
+            return R.fail("患者不存在或未生成令牌");
+        }
+        return R.ok("ok", properties.getPublicAppUrl() + p.getAppToken());
     }
 
     /**

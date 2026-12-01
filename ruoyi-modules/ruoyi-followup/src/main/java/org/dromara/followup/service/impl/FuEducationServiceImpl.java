@@ -44,6 +44,7 @@ public class FuEducationServiceImpl implements IFuEducationService {
     private final FuEducationRecordMapper recordMapper;
     private final MessageSender messageSender;
     private final FollowupProperties properties;
+    private final org.dromara.followup.engine.KnowledgeRetriever retriever;
 
     @Override
     public FuEducationVo queryById(Long id) {
@@ -59,7 +60,7 @@ public class FuEducationServiceImpl implements IFuEducationService {
     @Override
     public List<FuEducationVo> queryList(FuEducationBo bo) {
         return educationMapper.selectVoList(wrapper(bo).select(FuEducation::getId, FuEducation::getTitle,
-            FuEducation::getCategory, FuEducation::getDiagCodes, FuEducation::getStatus));
+            FuEducation::getCategory, FuEducation::getDiagCodes, FuEducation::getStatus, FuEducation::getPmtDimension));
     }
 
     private LambdaQueryWrapper<FuEducation> wrapper(FuEducationBo bo) {
@@ -67,6 +68,8 @@ public class FuEducationServiceImpl implements IFuEducationService {
         lqw.like(StringUtils.isNotBlank(bo.getTitle()), FuEducation::getTitle, bo.getTitle());
         lqw.eq(StringUtils.isNotBlank(bo.getCategory()), FuEducation::getCategory, bo.getCategory());
         lqw.eq(StringUtils.isNotBlank(bo.getStatus()), FuEducation::getStatus, bo.getStatus());
+        lqw.eq(StringUtils.isNotBlank(bo.getPmtDimension()), FuEducation::getPmtDimension, bo.getPmtDimension());
+        lqw.eq(StringUtils.isNotBlank(bo.getContentType()), FuEducation::getContentType, bo.getContentType());
         lqw.orderByDesc(FuEducation::getId);
         return lqw;
     }
@@ -77,17 +80,22 @@ public class FuEducationServiceImpl implements IFuEducationService {
         e.setStatus(StringUtils.defaultIfBlank(e.getStatus(), "0"));
         boolean ok = educationMapper.insert(e) > 0;
         bo.setId(e.getId());
+        retriever.invalidate();
         return ok;
     }
 
     @Override
     public Boolean updateByBo(FuEducationBo bo) {
-        return educationMapper.updateById(MapstructUtils.convert(bo, FuEducation.class)) > 0;
+        boolean ok = educationMapper.updateById(MapstructUtils.convert(bo, FuEducation.class)) > 0;
+        retriever.invalidate();
+        return ok;
     }
 
     @Override
     public Boolean deleteByIds(Collection<Long> ids) {
-        return educationMapper.deleteByIds(ids) > 0;
+        boolean ok = educationMapper.deleteByIds(ids) > 0;
+        retriever.invalidate();
+        return ok;
     }
 
     @Override

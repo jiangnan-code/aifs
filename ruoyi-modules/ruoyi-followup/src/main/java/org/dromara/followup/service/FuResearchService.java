@@ -5,6 +5,9 @@ import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.followup.config.FollowupProperties;
+import org.dromara.followup.domain.FuCheckin;
+import org.dromara.followup.domain.FuEducation;
+import org.dromara.followup.domain.FuEducationRecord;
 import org.dromara.followup.domain.FuForm;
 import org.dromara.followup.domain.FuPatient;
 import org.dromara.followup.domain.FuPlan;
@@ -62,6 +65,10 @@ public class FuResearchService {
     private final FuRecordMapper recordMapper;
     private final FuPatientMapper patientMapper;
     private final FollowupProperties properties;
+    private final org.dromara.followup.mapper.FuCheckinMapper checkinMapper;
+    private final org.dromara.followup.mapper.FuChatLogMapper chatLogMapper;
+    private final org.dromara.followup.mapper.FuEducationMapper educationMapper;
+    private final org.dromara.followup.mapper.FuEducationRecordMapper educationRecordMapper;
 
     /** 数据集上下文 */
     private record Data(FuPlan plan, List<PlanNode> nodes, Map<Long, FuForm> forms, List<FuTask> tasks,
@@ -124,7 +131,7 @@ public class FuResearchService {
      */
     public List<List<String>> dataset(Long planId, String format, boolean includeAll) {
         Data d = load(planId, !includeAll && properties.getResearch().isConsentOnly());
-        List<String> base = List.of("pid", "gender", "age", "diag_code", "dept", "los", "vital_status");
+        List<String> base = List.of("pid", "gender", "age", "diag_code", "dept", "los", "vital_status", "group", "surgery_type");
         List<String> visit = List.of("days_after_discharge", "channel", "form_version", "risk_level", "total_score");
         List<String> vars = d.variables.stream().map(this::varName).toList();
         List<List<String>> rows = new ArrayList<>();
@@ -189,7 +196,8 @@ public class FuResearchService {
             : Period.between(p.getBirthDate(), p.getDischargeDate() == null ? java.time.LocalDate.now() : p.getDischargeDate()).getYears();
         Long los = p.getAdmissionDate() == null || p.getDischargeDate() == null ? null
             : ChronoUnit.DAYS.between(p.getAdmissionDate(), p.getDischargeDate());
-        return List.of(pseudonym(p.getId()), s(p.getGender()), s(age), s(p.getDiagCode()), s(p.getDeptName()), s(los), s(p.getStatus()));
+        return List.of(pseudonym(p.getId()), s(p.getGender()), s(age), s(p.getDiagCode()), s(p.getDeptName()), s(los), s(p.getStatus()),
+            s(p.getStudyGroup()), s(p.getSurgeryType()));
     }
 
     private List<String> visitCols(FuPatient p, FuTask t, FuRecord r) {
@@ -311,6 +319,66 @@ public class FuResearchService {
         return Math.round(v * 100) / 100.0;
     }
 
+    // ------------------------------------------------------------------ 患者端智能体干预数据
+
+    /**
+     * 智能体干预过程数据（长格式）：打卡（疼痛 NRS / 用药 / 锻炼 / 情绪）、问答、宣教阅读。
+     * 每行带研究分组与距手术小时数，可直接做 GEE / 重复测量分析与干预依从性分析。
+     *
+     * @param kind checkin | chat | reading
+     */
+    public List<List<String>> agentData(String kind, String cohortTag, boolean includeAll) {
+        boolean consentOnly = !includeAll && properties.getResearch().isConsentOnly();
+        List<FuPatient> patients = patientMapper.selectList(Wrappers.<FuPatient>lambdaQuery()
+            .like(StringUtils.isNotBlank(cohortTag), FuPatient::getCohortTags, cohortTag)
+            .eq(consentOnly, FuPatient::getResearchConsent, "1"));
+        Map<Long, FuPatient> pm = patients.stream().collect(Collectors.toMap(FuPatient::getId, Function.identity()));
+        List<List<String>> rows = new ArrayList<>();
+        if (pm.isEmpty()) {
+            rows.add(List.of("pid"));
+            return rows;
+        }
+        switch (kind) {
+            case "chat" -> {
+                rows.add(List.of("pid", "group", "surgery_type", "hours_after_surgery", "question", "mode", "pmt_dimensions", "helpful", "time"));
+                chatLogMapper.selectList(Wrappers.<org.dromara.followup.domain.FuChatLog>lambdaQuery()
+                        .in(org.dromara.followup.domain.FuChatLog::getPatientId, pm.keySet())
+                        .orderByAsc(org.dromara.followup.domain.FuChatLog::getId))
+                    .forEach(c -> {
+                        FuPatient p = pm.get(c.getPatientId());
+                        rows.add(List.of(pseudonym(p.getId()), s(p.getStudyGroup()), s(p.getSurgeryType()), s(c.getHoursAfterSurgery()),
+                            s(c.getQuestion()), s(c.getMode()), s(c.getPmtDimensions()), s(c.getHelpful()), s(c.getCreateTime())));
+                    });
+            }
+            case "reading" -> {
+                Map<Long, FuEducation> edu = educationMapper.selectList(Wrappers.<FuEducation>lambdaQuery()
+                        .select(FuEducation::getId, FuEducation::getPmtDimension, FuEducation::getCategory))
+                    .stream().collect(Collectors.toMap(FuEducation::getId, Function.identity()));
+                rows.add(List.of("pid", "group", "education_id", "title", "pmt_dimension", "source", "send_time", "first_read_time", "read_count"));
+                educationRecordMapper.selectList(Wrappers.<FuEducationRecord>lambdaQuery()
+                        .in(FuEducationRecord::getPatientId, pm.keySet()).orderByAsc(FuEducationRecord::getId))
+                    .forEach(r -> {
+                        FuPatient p = pm.get(r.getPatientId());
+                        FuEducation e = edu.get(r.getEducationId());
+                        rows.add(List.of(pseudonym(p.getId()), s(p.getStudyGroup()), s(r.getEducationId()), s(r.getTitle()),
+                            e == null ? "" : s(e.getPmtDimension()), s(r.getSource()), s(r.getSendTime()), s(r.getReadTime()), s(r.getReadCount())));
+                    });
+            }
+            default -> {
+                rows.add(List.of("pid", "group", "surgery_type", "type", "score", "done", "hours_after_surgery", "time"));
+                checkinMapper.selectList(Wrappers.<FuCheckin>lambdaQuery()
+                        .in(FuCheckin::getPatientId, pm.keySet()).orderByAsc(FuCheckin::getCheckinTime))
+                    .forEach(c -> {
+                        FuPatient p = pm.get(c.getPatientId());
+                        rows.add(List.of(pseudonym(p.getId()), s(p.getStudyGroup()), s(p.getSurgeryType()), s(c.getCheckinType()),
+                            c.getScore() == null ? "" : c.getScore().stripTrailingZeros().toPlainString(), s(c.getDone()),
+                            s(c.getHoursAfterSurgery()), s(c.getCheckinTime())));
+                    });
+            }
+        }
+        return rows;
+    }
+
     // ------------------------------------------------------------------ 加载
 
     private Data load(Long planId, boolean consentOnly) {
@@ -366,6 +434,9 @@ public class FuResearchService {
     }
 
     private static String s(Object o) {
+        if (o instanceof java.time.LocalDateTime t) {
+            return t.withNano(0).toString().replace('T', ' ');
+        }
         return o == null ? "" : String.valueOf(o);
     }
 

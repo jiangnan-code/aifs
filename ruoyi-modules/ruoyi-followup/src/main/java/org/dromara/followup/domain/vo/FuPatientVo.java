@@ -56,6 +56,15 @@ public class FuPatientVo implements Serializable {
     /** 主要手术 / 操作 */
     private String operationName;
 
+    /** 手术类型（如 骨科 / 普外 / 胸外 / 妇科），用于个性化推送 */
+    private String surgeryType;
+    /** 手术开始时间（术后小时级时间点的锚点） */
+    private LocalDateTime surgeryTime;
+    /** 研究分组（INTERVENTION 干预组 / CONTROL 对照组） */
+    private String studyGroup;
+    /** 患者端智能体访问令牌 */
+    private String appToken;
+
     /** 入院日期 */
     private LocalDate admissionDate;
 

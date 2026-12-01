@@ -94,7 +94,11 @@ public class FuPlanServiceImpl implements IFuPlanService {
         }
         Set<String> tps = new HashSet<>();
         for (PlanNode n : nodes) {
-            if (n.getOffsetDays() == null || n.getOffsetDays() < 0) {
+            if ("SURGERY".equals(n.getAnchor())) {
+                if (n.getOffsetHours() == null) {
+                    throw new ServiceException("节点 " + n.getName() + " 缺少距手术小时数");
+                }
+            } else if (n.getOffsetDays() == null || n.getOffsetDays() < 0) {
                 throw new ServiceException("节点 " + n.getName() + " 出院后天数不合法");
             }
             if (FuConstants.CH_REMIND.equals(n.getChannel())) {
@@ -105,7 +109,7 @@ public class FuPlanServiceImpl implements IFuPlanService {
                 throw new ServiceException("节点 " + n.getName() + " 的随访表单不存在");
             }
             if (StringUtils.isBlank(n.getTimepoint())) {
-                n.setTimepoint("D" + n.getOffsetDays());
+                n.setTimepoint("SURGERY".equals(n.getAnchor()) ? "H" + n.getOffsetHours() : "D" + n.getOffsetDays());
             }
             if (!tps.add(n.getTimepoint())) {
                 throw new ServiceException("时间点编码重复：" + n.getTimepoint());

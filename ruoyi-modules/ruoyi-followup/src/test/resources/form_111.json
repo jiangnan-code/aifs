@@ -1,0 +1,213 @@
+[
+ {
+  "code": "fever",
+  "title": "化疗后是否发热",
+  "type": "YESNO",
+  "varCode": "fever",
+  "ask": "这次化疗后有没有发烧？",
+  "options": [
+   {
+    "value": "1",
+    "label": "是/有",
+    "keywords": [
+     "发烧",
+     "发热",
+     "烧"
+    ],
+    "abnormal": "HIGH",
+    "tip": "化疗后发热，警惕粒缺伴感染，立即就诊"
+   },
+   {
+    "value": "0",
+    "label": "否/没有",
+    "keywords": [
+     "没有",
+     "不烧"
+    ]
+   }
+  ]
+ },
+ {
+  "code": "nausea",
+  "title": "恶心呕吐程度",
+  "type": "SINGLE",
+  "varCode": "nausea_vomit",
+  "ask": "恶心呕吐厉害吗？能吃东西吗？",
+  "options": [
+   {
+    "value": "0",
+    "label": "无",
+    "keywords": [
+     "没有",
+     "不恶心"
+    ],
+    "score": 0
+   },
+   {
+    "value": "1",
+    "label": "轻度能进食",
+    "keywords": [
+     "有点恶心",
+     "能吃"
+    ],
+    "score": 1
+   },
+   {
+    "value": "2",
+    "label": "明显影响进食",
+    "keywords": [
+     "吃不下",
+     "吐了几次"
+    ],
+    "score": 2,
+    "abnormal": "LOW"
+   },
+   {
+    "value": "3",
+    "label": "频繁呕吐无法进食",
+    "keywords": [
+     "一直吐",
+     "喝水都吐",
+     "吃不了"
+    ],
+    "score": 3,
+    "abnormal": "HIGH",
+    "tip": "重度呕吐，脱水风险"
+   }
+  ],
+  "scored": true
+ },
+ {
+  "code": "diarrhea",
+  "title": "腹泻",
+  "type": "SINGLE",
+  "varCode": "diarrhea",
+  "ask": "大便怎么样，有没有拉肚子？一天几次？",
+  "options": [
+   {
+    "value": "0",
+    "label": "正常",
+    "keywords": [
+     "正常",
+     "没有"
+    ],
+    "score": 0
+   },
+   {
+    "value": "1",
+    "label": "每天少于4次",
+    "keywords": [
+     "两三次",
+     "有点稀"
+    ],
+    "score": 1
+   },
+   {
+    "value": "2",
+    "label": "每天4-6次",
+    "keywords": [
+     "四五次",
+     "好几次"
+    ],
+    "score": 2,
+    "abnormal": "MEDIUM"
+   },
+   {
+    "value": "3",
+    "label": "每天7次以上",
+    "keywords": [
+     "七八次",
+     "止不住",
+     "很多次"
+    ],
+    "score": 3,
+    "abnormal": "HIGH",
+    "tip": "重度腹泻"
+   }
+  ],
+  "scored": true
+ },
+ {
+  "code": "mouth",
+  "title": "口腔溃疡",
+  "type": "YESNO",
+  "varCode": "mucositis",
+  "ask": "嘴里有没有起溃疡、疼得吃不下？",
+  "options": [
+   {
+    "value": "1",
+    "label": "是/有",
+    "keywords": [
+     "溃疡",
+     "口腔疼",
+     "嘴烂"
+    ],
+    "abnormal": "LOW",
+    "tip": "口腔黏膜炎"
+   },
+   {
+    "value": "0",
+    "label": "否/没有",
+    "keywords": [
+     "没有"
+    ]
+   }
+  ]
+ },
+ {
+  "code": "blood",
+  "title": "血常规复查",
+  "type": "SINGLE",
+  "varCode": "cbc_followup",
+  "ask": "医生交代化疗后查血常规，查了吗？结果怎么样？",
+  "options": [
+   {
+    "value": "1",
+    "label": "已查正常",
+    "keywords": [
+     "正常",
+     "查了没事"
+    ]
+   },
+   {
+    "value": "2",
+    "label": "已查异常",
+    "keywords": [
+     "白细胞低",
+     "血小板低",
+     "不正常"
+    ],
+    "abnormal": "MEDIUM",
+    "tip": "骨髓抑制，评估升白/输注"
+   },
+   {
+    "value": "3",
+    "label": "未复查",
+    "keywords": [
+     "没查",
+     "还没去"
+    ],
+    "abnormal": "LOW",
+    "tip": "未按时复查血常规"
+   }
+  ]
+ },
+ {
+  "code": "fatigue",
+  "title": "乏力程度",
+  "type": "SCALE",
+  "varCode": "fatigue_nrs",
+  "ask": "累不累？0 到 10 分打个分。",
+  "min": 0,
+  "max": 6,
+  "abnormalLevel": "LOW"
+ },
+ {
+  "code": "other",
+  "title": "其他不适或诉求",
+  "type": "TEXT",
+  "varCode": "other_concern",
+  "ask": "最后，您还有什么不舒服，或者想让医生知道的吗？",
+  "required": false
+ }
+]
