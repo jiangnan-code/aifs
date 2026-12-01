@@ -92,6 +92,12 @@
             <artifactId>ruoyi-ai</artifactId>
         </dependency>
 
+        <!-- AI 智能随访模块 -->
+        <dependency>
+            <groupId>org.dromara</groupId>
+            <artifactId>ruoyi-followup</artifactId>
+        </dependency>
+
         <!--  demo模块  -->
         <dependency>
             <groupId>org.dromara</groupId>

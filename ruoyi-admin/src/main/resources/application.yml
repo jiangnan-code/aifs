@@ -112,6 +112,9 @@ security:
     - /warm-flow-ui/config
     - /snail-chat/**
     - /api/snail/chat/**
+    # AI 随访：患者自填问卷（令牌访问）与开放接口（X-Api-Key 鉴权）
+    - /followup/public/**
+    - /followup/open/**
 
 # MyBatisPlus配置
 # https://baomidou.com/config/
@@ -388,3 +391,42 @@ spring.ai.mcp:
             - -y
             - '@modelcontextprotocol/server-filesystem'
             - D:/data
+
+--- # AI 智能随访
+followup:
+  # 话术变量 {hospital}
+  hospital-name: 本院
+  # 患者自填问卷 H5 地址前缀（前端路由 /fu/h5/:token）
+  public-form-url: http://localhost/fu/h5/
+  ai:
+    # 开启后使用大模型做口语理解与随访小结；关闭时完全使用规则引擎（离线可用）
+    enabled: false
+    # OpenAI 兼容地址：DeepSeek / 通义 / 院内 vLLM / Ollama 均可
+    base-url: https://api.deepseek.com/v1
+    api-key:
+    model: deepseek-chat
+    timeout-seconds: 8
+    llm-threshold: 0.7
+  scheduler:
+    enabled: true
+    batch-size: 50
+    call-start: "08:30"
+    call-end: "20:00"
+    max-attempts: 3
+    retry-minutes: 120
+  call:
+    # none：无语音线路，到期任务自动降级为短信自填；http：对接外部呼叫平台
+    gateway: none
+    gateway-url:
+    gateway-token:
+  sms:
+    # sms4j 配置标识（见 sms 配置），为空则只打印日志
+    config-id:
+    template-id:
+  open:
+    # HIS 推送 / 呼叫平台回调使用的 X-Api-Key，为空则关闭开放接口
+    api-key:
+  research:
+    # 科研数据假名化盐值，生产环境务必修改并妥善保管
+    salt: change-me-in-production
+    consent-only: true

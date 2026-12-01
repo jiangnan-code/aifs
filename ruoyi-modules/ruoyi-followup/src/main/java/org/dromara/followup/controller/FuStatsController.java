@@ -1,0 +1,102 @@
+package org.dromara.followup.controller;
+
+import cn.dev33.satoken.annotation.SaCheckPermission;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
+import org.dromara.common.core.domain.R;
+import org.dromara.common.core.utils.file.FileUtils;
+import org.dromara.common.log.annotation.Log;
+import org.dromara.common.log.enums.BusinessType;
+import org.dromara.common.web.core.BaseController;
+import org.dromara.followup.service.FuResearchService;
+import org.dromara.followup.service.FuStatsService;
+import org.springframework.web.bind.annotation.*;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 运营看板与科研数据
+ */
+@RequiredArgsConstructor
+@RestController
+@RequestMapping("/followup")
+public class FuStatsController extends BaseController {
+
+    private final FuStatsService statsService;
+    private final FuResearchService researchService;
+
+    @SaCheckPermission("followup:dashboard:view")
+    @GetMapping("/stats/dashboard")
+    public R<Map<String, Object>> dashboard(@RequestParam(defaultValue = "30") int days) {
+        return R.ok(statsService.dashboard(Math.max(1, Math.min(days, 365))));
+    }
+
+    /**
+     * 队列概览：各时间点保留率 + 指定时间点变量描述统计
+     */
+    @SaCheckPermission("followup:research:view")
+    @GetMapping("/research/overview")
+    public R<Map<String, Object>> overview(@RequestParam Long planId, @RequestParam(required = false) String timepoint) {
+        return R.ok(researchService.overview(planId, timepoint));
+    }
+
+    @SaCheckPermission("followup:research:view")
+    @GetMapping("/research/codebook")
+    public R<List<Map<String, Object>>> codebook(@RequestParam Long planId) {
+        return R.ok(researchService.codebook(planId));
+    }
+
+    /**
+     * 预览数据集前 N 行
+     */
+    @SaCheckPermission("followup:research:view")
+    @GetMapping("/research/preview")
+    public R<List<List<String>>> preview(@RequestParam Long planId, @RequestParam(defaultValue = "long") String format,
+                                         @RequestParam(defaultValue = "false") boolean includeAll) {
+        List<List<String>> rows = researchService.dataset(planId, format, includeAll);
+        return R.ok(rows.subList(0, Math.min(rows.size(), 21)));
+    }
+
+    /**
+     * 导出去标识化数据集（CSV）
+     */
+    @SaCheckPermission("followup:research:export")
+    @Log(title = "科研数据集导出", businessType = BusinessType.EXPORT)
+    @PostMapping("/research/export")
+    public void export(@RequestParam Long planId, @RequestParam(defaultValue = "long") String format,
+                       @RequestParam(defaultValue = "false") boolean includeAll, HttpServletResponse response) throws IOException {
+        write(response, "followup_dataset_" + planId + "_" + format + ".csv",
+            FuResearchService.toCsv(researchService.dataset(planId, format, includeAll)));
+    }
+
+    /**
+     * 导出变量字典（CSV）
+     */
+    @SaCheckPermission("followup:research:export")
+    @Log(title = "科研变量字典导出", businessType = BusinessType.EXPORT)
+    @PostMapping("/research/codebook/export")
+    public void exportCodebook(@RequestParam Long planId, HttpServletResponse response) throws IOException {
+        List<Map<String, Object>> book = researchService.codebook(planId);
+        List<List<String>> rows = new ArrayList<>();
+        rows.add(List.of("variable", "label", "type", "unit", "values", "termCode", "missing"));
+        for (Map<String, Object> m : book) {
+            rows.add(List.of(s(m.get("variable")), s(m.get("label")), s(m.get("type")), s(m.get("unit")),
+                s(m.get("values")), s(m.get("termCode")), s(m.get("missing"))));
+        }
+        write(response, "followup_codebook_" + planId + ".csv", FuResearchService.toCsv(rows));
+    }
+
+    private static String s(Object o) {
+        return o == null ? "" : String.valueOf(o);
+    }
+
+    private void write(HttpServletResponse response, String filename, String csv) throws IOException {
+        response.setContentType("text/csv;charset=UTF-8");
+        FileUtils.setAttachmentResponseHeader(response, filename);
+        response.getOutputStream().write(csv.getBytes(StandardCharsets.UTF_8));
+    }
+}

@@ -1,0 +1,374 @@
+[
+ {
+  "code": "chest_pain",
+  "title": "出院后是否再发胸痛/胸闷",
+  "type": "YESNO",
+  "varCode": "chest_pain",
+  "ask": "出院以后，有没有再出现胸口疼或者胸闷的情况？",
+  "options": [
+   {
+    "value": "1",
+    "label": "是/有",
+    "keywords": [
+     "胸痛",
+     "胸口疼",
+     "胸闷",
+     "心口疼",
+     "压着",
+     "憋得慌"
+    ],
+    "abnormal": "HIGH",
+    "tip": "再发胸痛，警惕支架内血栓/再梗，需立即评估"
+   },
+   {
+    "value": "0",
+    "label": "否/没有",
+    "keywords": [
+     "没有",
+     "没疼",
+     "不疼",
+     "没闷"
+    ]
+   }
+  ]
+ },
+ {
+  "code": "dyspnea",
+  "title": "活动后气短程度",
+  "type": "SINGLE",
+  "varCode": "dyspnea_nyha",
+  "ask": "平时走路、上楼梯的时候，会不会觉得喘不上气？",
+  "options": [
+   {
+    "value": "1",
+    "label": "无气短",
+    "keywords": [
+     "不喘",
+     "没有",
+     "不会",
+     "正常",
+     "上楼也行"
+    ]
+   },
+   {
+    "value": "2",
+    "label": "剧烈活动后气短",
+    "keywords": [
+     "爬楼喘",
+     "快走喘",
+     "剧烈运动",
+     "跑步才喘"
+    ]
+   },
+   {
+    "value": "3",
+    "label": "轻微活动即气短",
+    "keywords": [
+     "走几步就喘",
+     "稍微动一下就喘",
+     "穿衣服都喘"
+    ],
+    "abnormal": "MEDIUM",
+    "tip": "轻微活动即气短，评估心衰"
+   },
+   {
+    "value": "4",
+    "label": "休息时也气短",
+    "keywords": [
+     "躺着也喘",
+     "坐着也喘",
+     "休息也喘",
+     "晚上憋醒"
+    ],
+    "abnormal": "HIGH",
+    "tip": "静息呼吸困难，警惕急性心衰"
+   }
+  ]
+ },
+ {
+  "code": "dapt",
+  "title": "双联抗血小板药物（阿司匹林+替格瑞洛/氯吡格雷）是否坚持",
+  "type": "SINGLE",
+  "varCode": "dapt_adherence",
+  "ask": "阿司匹林和替格瑞洛（或者氯吡格雷）这两种抗血小板的药，每天都在吃吗？",
+  "options": [
+   {
+    "value": "1",
+    "label": "两种都坚持",
+    "keywords": [
+     "都在吃",
+     "两个都吃",
+     "每天都吃",
+     "一直吃",
+     "按时吃"
+    ]
+   },
+   {
+    "value": "2",
+    "label": "只吃一种",
+    "keywords": [
+     "只吃一种",
+     "只吃阿司匹林",
+     "只吃一个",
+     "停了一个"
+    ],
+    "abnormal": "HIGH",
+    "tip": "DAPT 中断，支架血栓高危，需医生立即评估"
+   },
+   {
+    "value": "3",
+    "label": "都停了",
+    "keywords": [
+     "都停了",
+     "不吃了",
+     "都没吃",
+     "停药了",
+     "没吃"
+    ],
+    "abnormal": "HIGH",
+    "tip": "DAPT 完全中断，支架血栓高危，需医生立即评估"
+   }
+  ]
+ },
+ {
+  "code": "bleeding",
+  "title": "是否有出血情况",
+  "type": "YESNO",
+  "varCode": "bleeding",
+  "ask": "有没有出现牙龈出血、鼻子出血、黑便或者皮肤青紫这些情况？",
+  "options": [
+   {
+    "value": "1",
+    "label": "是/有",
+    "keywords": [
+     "出血",
+     "牙龈出血",
+     "流鼻血",
+     "黑便",
+     "青紫",
+     "淤青",
+     "尿血"
+    ],
+    "abnormal": "MEDIUM",
+    "tip": "抗栓治疗相关出血，需评估 BARC 分级"
+   },
+   {
+    "value": "0",
+    "label": "否/没有",
+    "keywords": [
+     "没有"
+    ]
+   }
+  ]
+ },
+ {
+  "code": "sbp",
+  "title": "最近收缩压（高压）",
+  "type": "NUMBER",
+  "varCode": "sbp",
+  "ask": "最近量的血压，高压大概是多少？",
+  "unit": "mmHg",
+  "min": 90,
+  "max": 150,
+  "abnormalLevel": "MEDIUM",
+  "abnormalTip": "收缩压异常，需调整降压方案"
+ },
+ {
+  "code": "hr",
+  "title": "最近静息心率",
+  "type": "NUMBER",
+  "varCode": "heart_rate",
+  "ask": "安静的时候心跳一分钟大概多少下？",
+  "unit": "次/分",
+  "min": 50,
+  "max": 100,
+  "abnormalLevel": "MEDIUM",
+  "abnormalTip": "心率异常，评估β受体阻滞剂剂量"
+ },
+ {
+  "code": "smoking",
+  "title": "吸烟情况",
+  "type": "SINGLE",
+  "varCode": "smoking_status",
+  "ask": "您现在还抽烟吗？",
+  "options": [
+   {
+    "value": "0",
+    "label": "从不吸烟",
+    "keywords": [
+     "从来不抽",
+     "不抽烟",
+     "从不",
+     "没抽过"
+    ]
+   },
+   {
+    "value": "1",
+    "label": "已戒烟",
+    "keywords": [
+     "戒了",
+     "戒掉了",
+     "不抽了",
+     "已经戒"
+    ]
+   },
+   {
+    "value": "2",
+    "label": "仍在吸烟",
+    "keywords": [
+     "还在抽",
+     "抽",
+     "每天抽",
+     "少抽点",
+     "偶尔抽"
+    ],
+    "abnormal": "LOW",
+    "tip": "仍在吸烟，转戒烟门诊干预"
+   }
+  ]
+ },
+ {
+  "code": "readmit",
+  "title": "出院后是否因心血管原因再住院",
+  "type": "YESNO",
+  "varCode": "readmission_cv",
+  "ask": "出院以后，有没有因为心脏的问题又住过院或者去过急诊？",
+  "options": [
+   {
+    "value": "1",
+    "label": "是/有",
+    "keywords": [
+     "住院",
+     "又住",
+     "急诊",
+     "去医院",
+     "抢救"
+    ],
+    "abnormal": "MEDIUM",
+    "tip": "MACE 事件：再住院，需补录住院信息"
+   },
+   {
+    "value": "0",
+    "label": "否/没有",
+    "keywords": [
+     "没有",
+     "没住"
+    ]
+   }
+  ]
+ },
+ {
+  "code": "phq1",
+  "title": "PHQ-2 ①做事提不起劲或没有兴趣",
+  "type": "SINGLE",
+  "varCode": "phq2_interest",
+  "ask": "最近两周，您有没有觉得做什么事情都提不起劲、没兴趣？",
+  "options": [
+   {
+    "value": "0",
+    "label": "完全没有",
+    "keywords": [
+     "没有",
+     "完全没有",
+     "不会"
+    ],
+    "score": 0
+   },
+   {
+    "value": "1",
+    "label": "有几天",
+    "keywords": [
+     "有几天",
+     "偶尔",
+     "有时候"
+    ],
+    "score": 1
+   },
+   {
+    "value": "2",
+    "label": "一半以上时间",
+    "keywords": [
+     "一半",
+     "经常",
+     "挺多"
+    ],
+    "score": 2
+   },
+   {
+    "value": "3",
+    "label": "几乎每天",
+    "keywords": [
+     "每天",
+     "天天",
+     "一直",
+     "几乎每天"
+    ],
+    "score": 3
+   }
+  ],
+  "scored": true
+ },
+ {
+  "code": "phq2",
+  "title": "PHQ-2 ②感到心情低落、沮丧或绝望",
+  "type": "SINGLE",
+  "varCode": "phq2_mood",
+  "ask": "最近两周，您有没有觉得心情低落、沮丧，或者觉得没有希望？",
+  "options": [
+   {
+    "value": "0",
+    "label": "完全没有",
+    "keywords": [
+     "没有",
+     "完全没有",
+     "不会"
+    ],
+    "score": 0
+   },
+   {
+    "value": "1",
+    "label": "有几天",
+    "keywords": [
+     "有几天",
+     "偶尔",
+     "有时候"
+    ],
+    "score": 1
+   },
+   {
+    "value": "2",
+    "label": "一半以上时间",
+    "keywords": [
+     "一半",
+     "经常",
+     "挺多"
+    ],
+    "score": 2,
+    "abnormal": "LOW",
+    "tip": "PHQ-2 阳性倾向，建议心理评估"
+   },
+   {
+    "value": "3",
+    "label": "几乎每天",
+    "keywords": [
+     "每天",
+     "天天",
+     "一直",
+     "几乎每天"
+    ],
+    "score": 3,
+    "abnormal": "MEDIUM",
+    "tip": "PHQ-2 阳性，建议双心门诊评估"
+   }
+  ],
+  "scored": true
+ },
+ {
+  "code": "other",
+  "title": "其他不适或诉求",
+  "type": "TEXT",
+  "varCode": "other_concern",
+  "ask": "最后，您还有没有其他不舒服，或者想问医生的问题？我会转告给医生。",
+  "required": false
+ }
+]

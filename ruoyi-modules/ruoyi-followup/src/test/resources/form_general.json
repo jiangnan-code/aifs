@@ -1,0 +1,342 @@
+[
+ {
+  "code": "recovery",
+  "title": "出院后总体恢复情况",
+  "type": "SINGLE",
+  "varCode": "general_recovery",
+  "ask": "您出院以后，总体感觉恢复得怎么样？是很好、比较好、一般，还是比较差？",
+  "options": [
+   {
+    "value": "5",
+    "label": "很好",
+    "keywords": [
+     "很好",
+     "非常好",
+     "挺好",
+     "特别好",
+     "好多了",
+     "都好了"
+    ],
+    "score": 5
+   },
+   {
+    "value": "4",
+    "label": "较好",
+    "keywords": [
+     "比较好",
+     "还行",
+     "还可以",
+     "挺不错",
+     "不错",
+     "还好"
+    ],
+    "score": 4
+   },
+   {
+    "value": "3",
+    "label": "一般",
+    "keywords": [
+     "一般",
+     "凑合",
+     "马马虎虎",
+     "老样子",
+     "差不多"
+    ],
+    "score": 3
+   },
+   {
+    "value": "2",
+    "label": "较差",
+    "keywords": [
+     "比较差",
+     "不太好",
+     "不怎么好",
+     "差一些"
+    ],
+    "score": 2,
+    "abnormal": "LOW",
+    "tip": "自评恢复较差，建议护士回访了解原因"
+   },
+   {
+    "value": "1",
+    "label": "很差",
+    "keywords": [
+     "很差",
+     "非常差",
+     "越来越差",
+     "更严重",
+     "加重"
+    ],
+    "score": 1,
+    "abnormal": "MEDIUM",
+    "tip": "自评恢复很差/加重，需医生评估"
+   }
+  ],
+  "scored": false
+ },
+ {
+  "code": "fever",
+  "title": "出院后是否发热",
+  "type": "YESNO",
+  "varCode": "fever",
+  "ask": "出院后有没有发过烧？",
+  "options": [
+   {
+    "value": "1",
+    "label": "是/有",
+    "keywords": [
+     "发烧",
+     "发热",
+     "烧了",
+     "有烧"
+    ],
+    "abnormal": "MEDIUM",
+    "tip": "出院后发热，需排查感染"
+   },
+   {
+    "value": "0",
+    "label": "否/没有",
+    "keywords": [
+     "没烧",
+     "没发烧",
+     "不烧",
+     "体温正常"
+    ],
+    "jump": "pain"
+   }
+  ]
+ },
+ {
+  "code": "fever_max",
+  "title": "最高体温",
+  "type": "NUMBER",
+  "varCode": "fever_max_temp",
+  "ask": "最高烧到多少度？",
+  "unit": "℃",
+  "min": 35,
+  "max": 38.5,
+  "abnormalLevel": "MEDIUM",
+  "abnormalTip": "体温超过 38.5℃，需评估感染风险",
+  "dependsOn": "fever",
+  "dependsValues": [
+   "1"
+  ]
+ },
+ {
+  "code": "pain",
+  "title": "目前疼痛评分（NRS 0-10）",
+  "type": "SCALE",
+  "varCode": "pain_nrs",
+  "ask": "现在身上疼痛的程度，用 0 到 10 分说的话大概几分？0 分是不疼，10 分是疼得受不了。",
+  "min": 0,
+  "max": 6,
+  "abnormalLevel": "MEDIUM",
+  "abnormalTip": "NRS≥7 重度疼痛，需评估镇痛方案",
+  "scored": false
+ },
+ {
+  "code": "wound",
+  "title": "伤口/穿刺点情况",
+  "type": "SINGLE",
+  "varCode": "wound_status",
+  "ask": "伤口或者穿刺的地方现在怎么样？长得好吗，有没有红肿、渗液？",
+  "options": [
+   {
+    "value": "1",
+    "label": "愈合良好",
+    "keywords": [
+     "长好了",
+     "愈合了",
+     "挺好",
+     "没问题",
+     "好了",
+     "正常",
+     "结痂"
+    ]
+   },
+   {
+    "value": "2",
+    "label": "红肿",
+    "keywords": [
+     "红肿",
+     "有点红",
+     "肿了",
+     "发红"
+    ],
+    "abnormal": "LOW",
+    "tip": "伤口红肿，建议观察或门诊换药"
+   },
+   {
+    "value": "3",
+    "label": "渗液/流脓/裂开",
+    "keywords": [
+     "渗液",
+     "流水",
+     "流脓",
+     "化脓",
+     "裂开",
+     "渗血"
+    ],
+    "abnormal": "HIGH",
+    "tip": "伤口渗液/感染迹象，需尽快就诊处理"
+   },
+   {
+    "value": "9",
+    "label": "无伤口",
+    "keywords": [
+     "没有伤口",
+     "没做手术",
+     "没伤口",
+     "不适用"
+    ]
+   }
+  ]
+ },
+ {
+  "code": "med",
+  "title": "是否遵医嘱按时服药",
+  "type": "YESNO",
+  "varCode": "med_adherence",
+  "ask": "出院带的药，每天都有按时按量在吃吗？",
+  "options": [
+   {
+    "value": "1",
+    "label": "按时服药",
+    "keywords": [
+     "按时",
+     "一直吃",
+     "每天吃",
+     "吃着呢",
+     "在吃",
+     "都吃了",
+     "按医生说的"
+    ]
+   },
+   {
+    "value": "0",
+    "label": "未按时/已停药",
+    "keywords": [
+     "停了",
+     "没吃",
+     "忘了吃",
+     "断了",
+     "吃完了",
+     "不吃",
+     "没按时",
+     "有时候忘",
+     "不想吃"
+    ],
+    "abnormal": "MEDIUM",
+    "tip": "用药依从性差或断药，需药学/医生干预"
+   }
+  ]
+ },
+ {
+  "code": "revisit",
+  "title": "是否知晓并按时复诊",
+  "type": "YESNO",
+  "varCode": "revisit_aware",
+  "ask": "医生交代的复诊时间您还记得吗？会按时回来复查吗？",
+  "options": [
+   {
+    "value": "1",
+    "label": "知晓/已复诊",
+    "keywords": [
+     "记得",
+     "知道",
+     "会来",
+     "已经复查",
+     "复查过了",
+     "约好了"
+    ]
+   },
+   {
+    "value": "0",
+    "label": "不清楚/未复诊",
+    "keywords": [
+     "不记得",
+     "忘了",
+     "不知道",
+     "没约",
+     "不来"
+    ],
+    "abnormal": "LOW",
+    "tip": "不清楚复诊安排，需护士告知复诊时间"
+   }
+  ]
+ },
+ {
+  "code": "satisfaction",
+  "title": "对住院期间医疗护理服务满意度",
+  "type": "SINGLE",
+  "varCode": "satisfaction",
+  "ask": "对这次住院期间医生护士的服务，您满意吗？",
+  "options": [
+   {
+    "value": "5",
+    "label": "非常满意",
+    "keywords": [
+     "非常满意",
+     "很满意",
+     "特别满意",
+     "太好了"
+    ],
+    "score": 5
+   },
+   {
+    "value": "4",
+    "label": "满意",
+    "keywords": [
+     "满意",
+     "挺满意",
+     "还不错",
+     "可以"
+    ],
+    "score": 4
+   },
+   {
+    "value": "3",
+    "label": "一般",
+    "keywords": [
+     "一般",
+     "还行",
+     "凑合"
+    ],
+    "score": 3
+   },
+   {
+    "value": "2",
+    "label": "不满意",
+    "keywords": [
+     "不满意",
+     "不太满意",
+     "不好"
+    ],
+    "score": 2,
+    "abnormal": "LOW",
+    "tip": "服务不满意，转医患关系办回访"
+   },
+   {
+    "value": "1",
+    "label": "非常不满意",
+    "keywords": [
+     "非常不满意",
+     "很不满意",
+     "太差",
+     "很差"
+    ],
+    "score": 1,
+    "abnormal": "MEDIUM",
+    "tip": "服务非常不满意，24 小时内回访"
+   }
+  ]
+ },
+ {
+  "code": "other",
+  "title": "其他不适或诉求",
+  "type": "TEXT",
+  "varCode": "other_concern",
+  "ask": "最后，您还有没有其他不舒服，或者需要我们帮忙的地方？",
+  "required": false
+ }
+]
