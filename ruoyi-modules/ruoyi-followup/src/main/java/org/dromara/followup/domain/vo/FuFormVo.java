@@ -41,6 +41,9 @@ public class FuFormVo implements Serializable {
     /** 题目定义 JSON（见 FormItem） */
     private String items;
 
+    /** 总分分级规则 JSON：[{min, max, label, level, tip}]，如 PHQ-9 10-14 中度 */
+    private String scoreRules;
+
     /** 版本号，题目变更自动 +1，记录保存提交时的版本以保证科研数据可追溯 */
     private Integer version;
 

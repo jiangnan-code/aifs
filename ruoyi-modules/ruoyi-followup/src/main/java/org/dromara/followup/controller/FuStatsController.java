@@ -28,6 +28,7 @@ public class FuStatsController extends BaseController {
 
     private final FuStatsService statsService;
     private final FuResearchService researchService;
+    private final org.dromara.followup.service.FuReportService reportService;
 
     @SaCheckPermission("followup:dashboard:view")
     @GetMapping("/stats/dashboard")
@@ -45,6 +46,24 @@ public class FuStatsController extends BaseController {
     public void monthlyReport(@RequestParam String month, HttpServletResponse response) throws IOException {
         java.time.YearMonth ym = java.time.YearMonth.parse(month);
         write(response, "随访月报_" + month + ".csv", FuResearchService.toCsv(statsService.monthlyReport(ym)));
+    }
+
+    /**
+     * 个人身心评估报告
+     */
+    @SaCheckPermission("followup:patient:query")
+    @GetMapping("/report/patient/{id}")
+    public R<Map<String, Object>> patientReport(@PathVariable Long id) {
+        return R.ok(reportService.patientReport(id));
+    }
+
+    /**
+     * 人员工作量统计（绩效考核依据）
+     */
+    @SaCheckPermission("followup:dashboard:view")
+    @GetMapping("/stats/workload")
+    public R<List<Map<String, Object>>> workload(@RequestParam(defaultValue = "30") int days) {
+        return R.ok(reportService.workload(Math.max(1, Math.min(days, 3650))));
     }
 
     /**

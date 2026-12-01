@@ -69,6 +69,9 @@ public class FuPatient extends BaseEntity {
     private String source;
     /** 是否签署科研知情同意（0否 1是） */
     private String researchConsent;
+
+    /** 知情同意书扫描件（OSS ID，逗号分隔） */
+    private String consentFile;
     /** 拒绝随访（0否 1是），拒访患者不再外呼 */
     private String optOut;
     /** 科研队列标签，逗号分隔 */

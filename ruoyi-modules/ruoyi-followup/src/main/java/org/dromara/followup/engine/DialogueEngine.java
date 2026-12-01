@@ -70,6 +70,7 @@ public class DialogueEngine {
     private final FuAnswerMapper answerMapper;
     private final FuPlanMapper planMapper;
     private final IFuEducationService educationService;
+    private final RiskEngine riskEngine;
 
     /** 单次会话上下文 */
     private static final class Ctx {
@@ -428,8 +429,17 @@ public class DialogueEngine {
             }
         }
         rec.setTotalScore(total);
+        // 量表总分分级（如 PHQ-9 ≥10 中度及以上）
+        org.dromara.followup.domain.dto.ScoreRule rule = matchScoreRule(ctx.form, total);
+        if (rule != null && StringUtils.isNotBlank(rule.getLevel())) {
+            risk = FuConstants.maxRisk(risk, rule.getLevel());
+            raise(ctx, rule.getLevel(), "SYMPTOM", "__score", ctx.form.getFormName() + " 总分 "
+                    + total.stripTrailingZeros().toPlainString() + "（" + rule.getLabel() + "）",
+                null, StringUtils.defaultIfBlank(rule.getTip(), "请专科评估"));
+        }
         rec.setRiskLevel(risk);
-        rec.setSummary(summarize(ctx));
+        rec.setSummary((rule == null ? "" : "总分 " + total.stripTrailingZeros().toPlainString() + "（" + rule.getLabel() + "）；")
+            + summarize(ctx));
         String closing = StringUtils.defaultIfBlank(ctx.form.getClosingText(), "本次随访就到这里，感谢您的配合，祝您早日康复，再见！");
         if (FuConstants.riskRank(risk) >= 2 && !FuConstants.CH_SMS_FORM.equals(rec.getChannel())) {
             closing = "您反馈的情况我们已经转给医生，请保持电话畅通。" + closing;
@@ -511,6 +521,42 @@ public class DialogueEngine {
         } catch (Exception e) {
             log.warn("宣教推送失败 task={}: {}", ctx.task.getId(), e.getMessage());
         }
+        // 风险预测模型：先落库本次记录，保证模型能取到本次总分与答案
+        if (FuConstants.REC_FINISHED.equals(rec.getState())) {
+            rec.setAnswers(JsonUtils.toJsonString(ctx.answers));
+            recordMapper.updateById(rec);
+            for (org.dromara.followup.domain.FuRiskAssessment a : riskEngine.onRecordFinished(ctx.patient, rec)) {
+                ctx.result.getTrace().add("风险模型 " + a.getModelName() + "：" + a.getProbability() + " → " + a.getRiskLevel()
+                    + (StringUtils.isBlank(a.getActionTaken()) ? "" : "，" + a.getActionTaken()));
+                if ("HIGH".equals(a.getRiskLevel())) {
+                    alertRecorder.raise(ctx.task, rec.getId(), FuConstants.RISK_HIGH, "RISK", null,
+                        "风险模型评估为高风险：" + a.getModelName() + "（" + a.getProbability() + "）", null,
+                        "按转诊规范启动上转（绿色通道）");
+                }
+            }
+        }
+    }
+
+    /**
+     * 匹配量表总分分级规则。
+     */
+    public static org.dromara.followup.domain.dto.ScoreRule matchScoreRule(FuForm form, BigDecimal total) {
+        if (total == null || form == null || StringUtils.isBlank(form.getScoreRules())) {
+            return null;
+        }
+        List<org.dromara.followup.domain.dto.ScoreRule> rules = JsonUtils.parseArray(form.getScoreRules(),
+            org.dromara.followup.domain.dto.ScoreRule.class);
+        if (rules == null) {
+            return null;
+        }
+        for (org.dromara.followup.domain.dto.ScoreRule r : rules) {
+            boolean geMin = r.getMin() == null || total.compareTo(r.getMin()) >= 0;
+            boolean leMax = r.getMax() == null || total.compareTo(r.getMax()) <= 0;
+            if (geMin && leMax) {
+                return r;
+            }
+        }
+        return null;
     }
 
     private void escalate(Ctx ctx) {

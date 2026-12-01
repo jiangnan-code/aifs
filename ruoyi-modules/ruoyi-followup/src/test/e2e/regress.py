@@ -1,5 +1,5 @@
 # AI 随访端到端回归测试：启动后端（captcha.enable=false、api-decrypt.enabled=false、followup.open.api-key=test-key-123）后运行 python3 regress.py
-# 需在干净的随访业务数据上运行（预置话术/计划/宣教保留）
+# 需在干净的随访业务数据上运行（预置话术/计划/宣教/模型保留）
 import json,urllib.request,urllib.parse,datetime,io,sys
 B="http://localhost:8080"; CID="e5cd7e4891bf95d1d19206ce24a7b32e"; TOKEN=None
 P=F=0; FAILS=[]
@@ -209,6 +209,66 @@ ok("NRS≥7 生成工单",any("NRS=8" in (a["content"] or "") for a in call("GET
 for k,n in [("checkin",4),("chat",4),("reading",1)]:
     c=call("POST",f"/followup/research/agent/export?kind={k}&cohortTag=PMT",raw=True).decode("utf-8-sig").splitlines()
     ok(f"干预数据导出 {k} ≥{n} 行",len(c)-1>=n,len(c)-1)
+
+print("【17 慢性腰痛身心共病：筛查→风险分层→双向转诊→会诊→报告】")
+FID=lambda n: str(1890000000000000100+n)
+def patient(name,birth,gender):
+    call("POST","/followup/patient?autoEnroll=false",{"patientName":name,"phone":"13600000000","gender":gender,"birthDate":birth,"orgName":"团结湖社区卫生服务中心","deptName":"全科","diagCode":"M54.5","diagName":"慢性腰痛","researchConsent":"1","cohortTags":"腰痛共病","dischargeDate":today.isoformat()})
+    return call("GET",f"/followup/patient/list?patientName={name}")["data"]["rows"][0]["id"]
+def fill(pid,form,values):
+    call("POST","/followup/task",{"patientId":pid,"formId":form,"planTime":now.strftime("%Y-%m-%d %H:%M:%S"),"channel":"MANUAL","nodeName":"社区筛查"})
+    t=[x for x in call("GET",f"/followup/task/list?patientId={pid}&pageSize=50")["data"]["rows"] if str(x["formId"])==form and x["status"]=="PENDING"][0]
+    r=call("POST",f"/followup/task/{t['id']}/manual",values); return r
+hp=patient("刘桂兰","1958-04-02","1")
+fill(hp,FID(18),{"height":158,"weight":66,"live_alone":"1","support":"1","sleep":"4","exercise":"0","chronic":2,"analgesic":"1","work":"3"})
+fill(hp,FID(16),{"vas":7,"vas_worst":9,"duration":36,"radiate":"1"})
+r=fill(hp,FID(17),{c:"0" for c in ["rf_night","rf_weight","rf_fever","rf_cancer","rf_trauma","rf_cauda","rf_weak","rf_steroid"]}); ok("红旗征全阴性无预警",not r["data"]["alerts"],r["data"]["alerts"])
+phq={f"phq{i}":v for i,v in enumerate([2,2,1,2,1,1,2,1,0],1)}
+r=fill(hp,FID(14),phq); ok("PHQ-9 总分 12 → 中度预警",any("12（中度）" in a for a in r["data"]["alerts"]),r["data"]["alerts"])
+r=fill(hp,FID(15),{f"gad{i}":v for i,v in enumerate([2,2,2,1,1,2,1],1)}); ok("GAD-7 完成触发风险模型（trace）",any("风险模型" in t for t in r["data"]["trace"]),r["data"]["trace"])
+ra=call("GET",f"/followup/risk/assessment/list?patientId={hp}")["data"]["rows"]
+ok("高风险分层",ra and ra[0]["riskLevel"]=="HIGH",[(x["probability"],x["riskLevel"]) for x in ra])
+ok("模型变量无缺失",ra and not ra[0]["missingVars"],ra[0]["missingVars"] if ra else None)
+refs=call("GET",f"/followup/referral/list?patientId={hp}")["data"]["rows"]
+ok("高风险自动生成绿色通道上转",len(refs)==1 and refs[0]["greenChannel"]=="Y" and refs[0]["source"]=="AUTO",refs)
+ok("交接内容含量表与风险摘要","风险评估" in (refs[0]["handover"] or "") if refs else False)
+ok("高风险预警工单",any("高风险" in (a["content"] or "") for a in call("GET","/followup/alert/list?patientName=刘桂兰&pageSize=50")["data"]["rows"]))
+ok("高风险自动入组转诊后接续计划",any(str(t["planId"])=="1890000000000000211" for t in call("GET",f"/followup/task/list?patientId={hp}&pageSize=50")["data"]["rows"]))
+rid=refs[0]["id"]
+ok("已有进行中上转不可重复发起",call("POST","/followup/referral",{"patientId":hp,"direction":"UP","toOrg":"朝阳医院","indication":"测试"})["code"]!=200)
+ok("未接收不能登记就诊",call("PUT",f"/followup/referral/{rid}/visit",{"result":"x"})["code"]!=200)
+ok("接收（预约）",call("PUT",f"/followup/referral/{rid}/accept",{"visitTime":(now+datetime.timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S"),"note":"骨科门诊加号"})["code"]==200)
+ok("就诊结果必填",call("PUT",f"/followup/referral/{rid}/visit",{"result":""})["code"]!=200)
+ok("登记就诊结果+回转建议",call("PUT",f"/followup/referral/{rid}/visit",{"result":"腰椎退变；中度抑郁焦虑，心理科会诊予舍曲林","advice":"社区每2周随访情绪与疼痛","followPlanId":"1890000000000000211"})["code"]==200)
+ok("闭环",call("PUT",f"/followup/referral/{rid}/close",{"note":"已回社区"})["code"]==200)
+tl=json.loads(call("GET",f"/followup/referral/{rid}")["data"]["timeline"]); ok("全流程留痕 4 步",len(tl)==4,[x["action"] for x in tl])
+ok("会诊记录",call("POST","/followup/consult",{"patientId":hp,"referralId":rid,"consultType":"ONSITE","expertName":"康南","expertOrg":"朝阳医院","opinion":"建议康复+心理干预","hours":2})["code"]==200)
+r=call("POST","/followup/referral",{"patientId":hp,"direction":"DOWN","toOrg":"团结湖社区卫生服务中心","indication":"病情稳定下转","reason":"稳定","followPlanId":"1890000000000000209"}); ok("发起下转",r["code"]==200,r.get("msg"))
+did=r["data"]; ok("下转接收并自动入组社区随访",call("PUT",f"/followup/referral/{did}/accept",{})["code"]==200)
+ok("下转闭环",call("PUT",f"/followup/referral/{did}/close",{"note":"已接续"})["code"]==200)
+lp=patient("陈建华","1960-01-01","0")
+fill(lp,FID(18),{"height":172,"weight":70,"live_alone":"0","support":"4","sleep":"1","exercise":"1","chronic":0,"analgesic":"0","work":"1"})
+fill(lp,FID(16),{"vas":3,"vas_worst":4,"duration":14,"radiate":"0"})
+fill(lp,FID(14),{f"phq{i}":v for i,v in enumerate([1,0,1,0,0,0,0,0,0],1)})
+fill(lp,FID(15),{f"gad{i}":v for i,v in enumerate([1,0,0,0,0,0,0],1)})
+la=call("GET",f"/followup/risk/assessment/list?patientId={lp}")["data"]["rows"]
+ok("低风险分层并入组低风险社区随访",la and la[0]["riskLevel"]=="LOW" and any(str(t["planId"])=="1890000000000000209" for t in call("GET",f"/followup/task/list?patientId={lp}&pageSize=50")["data"]["rows"]),[(x["probability"],x["riskLevel"]) for x in la])
+ok("低风险不生成转诊",call("GET",f"/followup/referral/list?patientId={lp}")["data"]["total"]==0)
+rp=patient("赵红旗","1955-06-06","0")
+r=fill(rp,FID(17),{"rf_night":"1","rf_weight":"0","rf_fever":"0","rf_cancer":"1","rf_trauma":"0","rf_cauda":"0","rf_weak":"0","rf_steroid":"0"})
+ok("红旗征阳性 → 2 条高危预警",sum("HIGH" in a for a in r["data"]["alerts"])==2,r["data"]["alerts"])
+sp=patient("孙自伤","1962-02-02","1")
+r=fill(sp,FID(14),{**{f"phq{i}":0 for i in range(1,9)},"phq9":"1"}); ok("PHQ-9 第9题阳性 → 高危",any("HIGH" in a for a in r["data"]["alerts"]),r["data"]["alerts"])
+t=call("POST","/followup/risk/model/1890000000000000501/try",{"FORM:1890000000000000114":12,"FORM:1890000000000000115":11,"VAR:vas_pain":7,"VAR:sleep_quality":4,"VAR:live_alone":1,"VAR:social_support":1,"AGE":68,"GENDER_FEMALE":1})["data"]
+ok("模型试算与手工计算一致（p≈0.74）",abs(float(t["probability"])-0.74)<0.01,t["probability"])
+ok("模型校验：截断值倒置被拒",call("POST","/followup/risk/model",{"modelName":"x","variables":json.dumps([{"label":"a","source":"AGE","coef":1}]),"cutMedium":0.7,"cutHigh":0.3})["code"]!=200)
+rep=call("GET",f"/followup/report/patient/{hp}")["data"]
+ok("评估报告：5 张量表 + 风险 + 建议 + 转诊 + 会诊",len(rep["scales"])==5 and rep["risk"]["level"]=="HIGH" and len(rep["referrals"])==2 and len(rep["consults"])==1,(len(rep["scales"]),rep.get("risk",{}).get("level"),len(rep["referrals"])))
+ok("报告含 PHQ-9 分级",any(s["grade"]=="中度" for s in rep["scales"]))
+st=call("GET","/followup/referral/stats")["data"]; ok("转诊统计：上转闭环率 100%",st["UP"]["closeRate"]==100.0 and st["DOWN"]["closed"]==1,st)
+ok("风险分层分布",call("GET","/followup/risk/assessment/stats")["data"]["distribution"]["HIGH"]>=1)
+wl=call("GET","/followup/stats/workload?days=30")["data"]; ok("工作量统计含会诊专家",any(w["name"]=="康南" and w["consults"]==1 for w in wl),wl)
+ok("知情同意书字段可保存",call("PUT","/followup/patient",{**call("GET",f"/followup/patient/{hp}")["data"],"consentFile":"123"})["code"]==200)
 
 print("【16 权限】")
 TOKEN=None; ok("未登录访问后台接口被拒",call("GET","/followup/patient/list")["code"]==401)
