@@ -268,6 +268,11 @@ ok("报告含 PHQ-9 分级",any(s["grade"]=="中度" for s in rep["scales"]))
 st=call("GET","/followup/referral/stats")["data"]; ok("转诊统计：上转闭环率 100%",st["UP"]["closeRate"]==100.0 and st["DOWN"]["closed"]==1,st)
 ok("风险分层分布",call("GET","/followup/risk/assessment/stats")["data"]["distribution"]["HIGH"]>=1)
 wl=call("GET","/followup/stats/workload?days=30")["data"]; ok("工作量统计含会诊专家",any(w["name"]=="康南" and w["consults"]==1 for w in wl),wl)
+ok("VAS 总分只累加“计入总分”题（=7）",any(x["formName"]=="腰痛 VAS 评分" and float(x["totalScore"])==7 for x in rep["scales"]),[(x["formName"],x["totalScore"]) for x in rep["scales"]])
+m=call("GET","/followup/risk/model/1890000000000000501")["data"]
+call("POST","/followup/risk/model",m)
+m2=call("GET","/followup/risk/model/1890000000000000501")["data"]
+ok("模型保存后表单 ID 未丢精度","1890000000000000114" in m2["variables"] and "1890000000000000000" not in m2["variables"],m2["variables"][:120])
 ok("知情同意书字段可保存",call("PUT","/followup/patient",{**call("GET",f"/followup/patient/{hp}")["data"],"consentFile":"123"})["code"]==200)
 
 print("【16 权限】")

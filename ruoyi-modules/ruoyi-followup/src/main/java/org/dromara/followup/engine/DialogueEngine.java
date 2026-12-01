@@ -418,13 +418,16 @@ public class DialogueEngine {
         rec.setCursor(null);
         String risk = FuConstants.RISK_NONE;
         BigDecimal total = null;
+        // 有题目显式“计入总分”时只累加这些题；否则累加 0-10 评分题
+        boolean explicit = ctx.items.stream().anyMatch(i -> Boolean.TRUE.equals(i.getScored()));
         for (FormItem item : ctx.items) {
             Answer a = ctx.answers.get(item.getCode());
             if (a == null) {
                 continue;
             }
             risk = FuConstants.maxRisk(risk, a.getAbnormal());
-            if (a.getScore() != null && (Boolean.TRUE.equals(item.getScored()) || "SCALE".equals(item.getType()))) {
+            boolean counts = explicit ? Boolean.TRUE.equals(item.getScored()) : "SCALE".equals(item.getType());
+            if (a.getScore() != null && counts) {
                 total = total == null ? a.getScore() : total.add(a.getScore());
             }
         }
