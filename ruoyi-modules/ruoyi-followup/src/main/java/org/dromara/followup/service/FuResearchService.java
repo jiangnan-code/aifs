@@ -57,7 +57,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class FuResearchService {
 
-    private static final List<String> DONE = List.of(FuConstants.TASK_COMPLETED, FuConstants.TASK_ESCALATED);
+    private static final List<String> DONE = java.util.Arrays.asList(FuConstants.TASK_COMPLETED, FuConstants.TASK_ESCALATED);
 
     private final FuPlanMapper planMapper;
     private final FuFormMapper formMapper;
@@ -274,7 +274,7 @@ public class FuResearchService {
         m.put("label", it.getTitle());
         m.put("type", it.getType());
         List<Answer> answers = sets.stream().map(s -> s.get(it.getCode())).filter(java.util.Objects::nonNull).toList();
-        Set<String> missingCodes = Set.of(FuConstants.MISSING_UNKNOWN, FuConstants.MISSING_REFUSED, FuConstants.MISSING_NOT_ASKED);
+        Set<String> missingCodes = new java.util.HashSet<>(List.of(FuConstants.MISSING_UNKNOWN, FuConstants.MISSING_REFUSED, FuConstants.MISSING_NOT_ASKED));
         long missing = answers.stream().filter(a -> missingCodes.contains(a.getValue())).count();
         m.put("answered", answers.size() - missing);
         m.put("missing", missing);

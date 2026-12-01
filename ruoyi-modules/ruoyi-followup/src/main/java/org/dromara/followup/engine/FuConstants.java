@@ -26,8 +26,9 @@ public final class FuConstants {
     public static final String TASK_CANCELLED = "CANCELLED";
     public static final String TASK_LOST = "LOST";
 
-    /** 任务仍可执行的状态 */
-    public static final List<String> TASK_OPEN = List.of(TASK_PENDING, TASK_CALLING, TASK_NO_ANSWER, TASK_SMS_SENT);
+    /** 任务仍可执行的状态（Arrays.asList：contains(null) 返回 false 而不是抛异常） */
+    public static final List<String> TASK_OPEN = java.util.Collections.unmodifiableList(
+        java.util.Arrays.asList(TASK_PENDING, TASK_CALLING, TASK_NO_ANSWER, TASK_SMS_SENT));
 
     public static final String REC_ACTIVE = "ACTIVE";
     public static final String REC_FINISHED = "FINISHED";

@@ -37,7 +37,7 @@ import java.util.Set;
 @Service
 public class FuFormServiceImpl implements IFuFormService {
 
-    private static final Set<String> TYPES = Set.of("SINGLE", "MULTI", "NUMBER", "TEXT", "YESNO", "SCALE");
+    private static final Set<String> TYPES = new HashSet<>(java.util.List.of("SINGLE", "MULTI", "NUMBER", "TEXT", "YESNO", "SCALE"));
 
     private final FuFormMapper formMapper;
     private final FuPlanMapper planMapper;

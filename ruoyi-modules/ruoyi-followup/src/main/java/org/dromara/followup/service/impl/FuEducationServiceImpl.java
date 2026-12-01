@@ -40,6 +40,8 @@ import java.util.stream.Collectors;
 @Service
 public class FuEducationServiceImpl implements IFuEducationService {
 
+    private static final java.util.Set<String> CONTENT_TYPES = java.util.Set.of("ARTICLE", "VIDEO", "STORY", "QA");
+
     private final FuEducationMapper educationMapper;
     private final FuEducationRecordMapper recordMapper;
     private final MessageSender messageSender;
@@ -69,7 +71,8 @@ public class FuEducationServiceImpl implements IFuEducationService {
         lqw.eq(StringUtils.isNotBlank(bo.getCategory()), FuEducation::getCategory, bo.getCategory());
         lqw.eq(StringUtils.isNotBlank(bo.getStatus()), FuEducation::getStatus, bo.getStatus());
         lqw.eq(StringUtils.isNotBlank(bo.getPmtDimension()), FuEducation::getPmtDimension, bo.getPmtDimension());
-        lqw.eq(StringUtils.isNotBlank(bo.getContentType()), FuEducation::getContentType, bo.getContentType());
+        // Spring 会把 Content-Type 请求头绑定到同名字段，这里只接受合法取值
+        lqw.eq(bo.getContentType() != null && CONTENT_TYPES.contains(bo.getContentType()), FuEducation::getContentType, bo.getContentType());
         lqw.orderByDesc(FuEducation::getId);
         return lqw;
     }

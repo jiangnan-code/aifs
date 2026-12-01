@@ -169,7 +169,7 @@ public class FuFhirService {
             i.put("linkId", it.getCode());
             i.put("text", it.getTitle());
             List<Map<String, Object>> vals = new ArrayList<>();
-            if (List.of(FuConstants.MISSING_UNKNOWN, FuConstants.MISSING_REFUSED, FuConstants.MISSING_NOT_ASKED).contains(a.getValue())) {
+            if (java.util.Arrays.asList(FuConstants.MISSING_UNKNOWN, FuConstants.MISSING_REFUSED, FuConstants.MISSING_NOT_ASKED).contains(a.getValue())) {
                 // FHIR 缺失原因：data-absent-reason
                 vals.add(Map.of("valueCoding", Map.of("system", "http://terminology.hl7.org/CodeSystem/data-absent-reason",
                     "code", switch (a.getValue()) {
