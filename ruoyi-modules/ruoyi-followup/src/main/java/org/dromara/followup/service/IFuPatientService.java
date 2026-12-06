@@ -7,6 +7,9 @@ import org.dromara.followup.domain.vo.FuPatientVo;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import org.dromara.followup.domain.FuPatient;
+import org.dromara.followup.domain.FuPatientDoctor;
 
 /**
  * 患者Service接口
@@ -64,4 +67,30 @@ public interface IFuPatientService {
      * @return 是否删除成功
      */
     Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
+
+    /**
+     * 按身份证号、或姓名+手机号查找平台已有患者
+     */
+    FuPatient findExisting(String idCard, String name, String phone);
+
+    /**
+     * 根据身高体重计算 BMI
+     */
+    void computeBmi(FuPatient patient);
+
+    /**
+     * 绑定患者与医生（已存在则恢复绑定）
+     *
+     * @param patientId    患者ID
+     * @param doctorUserId 医生用户ID
+     * @param projectId    项目ID
+     * @param source       来源
+     * @return 绑定关系
+     */
+    FuPatientDoctor bind(Long patientId, Long doctorUserId, Long projectId, String source);
+
+    /**
+     * 患者列表多标签数量：all全部 month本月新增 unassigned待分配
+     */
+    Map<String, Long> tabCount();
 }

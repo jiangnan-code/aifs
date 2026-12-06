@@ -7,6 +7,9 @@ import org.dromara.followup.domain.vo.FuPatientPlanVo;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import org.dromara.followup.domain.FuPatientPlan;
+import org.dromara.followup.domain.dto.PlanAssignBo;
 
 /**
  * 患者健康方案Service接口
@@ -64,4 +67,24 @@ public interface IFuPatientPlanService {
      * @return 是否删除成功
      */
     Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
+
+    /**
+     * 分配健康方案（自动生成随访任务）
+     */
+    FuPatientPlan assign(PlanAssignBo bo);
+
+    /**
+     * 切换健康方案（原方案未执行任务取消，按新组别重新生成）
+     */
+    FuPatientPlan switchPlan(Long id, PlanAssignBo bo);
+
+    /**
+     * 取消健康方案
+     */
+    void cancel(Long id, String reason);
+
+    /**
+     * 按状态统计数量（进行中/已取消/已切换）
+     */
+    Map<String, Long> statusCount();
 }

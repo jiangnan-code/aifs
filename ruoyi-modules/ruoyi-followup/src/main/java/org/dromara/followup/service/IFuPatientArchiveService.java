@@ -64,4 +64,14 @@ public interface IFuPatientArchiveService {
      * @return 是否删除成功
      */
     Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
+
+    /**
+     * 查询患者健康档案（平台层唯一）
+     */
+    FuPatientArchiveVo queryByPatient(Long patientId);
+
+    /**
+     * 保存患者健康档案（不存在新增，存在修改）
+     */
+    void saveByPatient(FuPatientArchiveBo bo);
 }

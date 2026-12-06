@@ -90,4 +90,19 @@ public class FuPatientPlanVo implements Serializable {
     @ExcelProperty(value = "创建时间")
     private LocalDateTime createTime;
 
+
+    /**
+     * 患者姓名（派生）
+     */
+    private String patientName;
+
+    /**
+     * 项目名称（派生）
+     */
+    private String projectName;
+
+    /**
+     * 组别名称（派生）
+     */
+    private String groupName;
 }

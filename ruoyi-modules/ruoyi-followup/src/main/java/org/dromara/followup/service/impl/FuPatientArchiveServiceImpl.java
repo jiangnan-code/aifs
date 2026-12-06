@@ -12,6 +12,8 @@ import org.dromara.followup.domain.bo.FuPatientArchiveBo;
 import org.dromara.followup.domain.vo.FuPatientArchiveVo;
 import org.dromara.followup.mapper.FuPatientArchiveMapper;
 import org.dromara.followup.service.IFuPatientArchiveService;
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.followup.support.FollowupContext;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -28,6 +30,7 @@ import java.util.Map;
 public class FuPatientArchiveServiceImpl implements IFuPatientArchiveService {
 
     private final FuPatientArchiveMapper patientArchiveMapper;
+    private final FollowupContext context;
 
     /**
      * 查询健康档案
@@ -108,6 +111,15 @@ public class FuPatientArchiveServiceImpl implements IFuPatientArchiveService {
      * 保存前的数据校验
      */
     private void validEntityBeforeSave(FuPatientArchive entity) {
+        Long patientId = entity.getPatientId() != null ? entity.getPatientId() : patientArchiveMapper.selectById(entity.getId()).getPatientId();
+        context.checkPatientAccess(patientId);
+        boolean exist = patientArchiveMapper.exists(QueryBuilder.lambda(FuPatientArchive.class)
+            .eq(FuPatientArchive::getPatientId, patientId)
+            .ne(entity.getId() != null, FuPatientArchive::getId, entity.getId())
+            .build());
+        if (exist) {
+            throw new ServiceException("该患者已有健康档案");
+        }
     }
 
     /**
@@ -120,5 +132,24 @@ public class FuPatientArchiveServiceImpl implements IFuPatientArchiveService {
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
         return patientArchiveMapper.deleteByIds(ids) > 0;
+    }
+
+    @Override
+    public FuPatientArchiveVo queryByPatient(Long patientId) {
+        context.checkPatientAccess(patientId);
+        return patientArchiveMapper.selectVoOne(QueryBuilder.lambda(FuPatientArchive.class)
+            .eq(FuPatientArchive::getPatientId, patientId).build(), false);
+    }
+
+    @Override
+    public void saveByPatient(FuPatientArchiveBo bo) {
+        FuPatientArchive exist = patientArchiveMapper.selectOne(QueryBuilder.lambda(FuPatientArchive.class)
+            .eq(FuPatientArchive::getPatientId, bo.getPatientId()).build(), false);
+        bo.setId(exist == null ? null : exist.getId());
+        if (exist == null) {
+            insertByBo(bo);
+        } else {
+            updateByBo(bo);
+        }
     }
 }

@@ -22,6 +22,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 患者
@@ -99,5 +100,14 @@ public class FuPatientController extends BaseController {
     @DeleteMapping("/{ids}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable("ids") Long[] ids) {
         return toAjax(patientService.deleteWithValidByIds(List.of(ids), true));
+    }
+
+    /**
+     * 患者列表多标签数量（全部/本月新增/待分配）
+     */
+    @SaCheckPermission("followup:patient:list")
+    @GetMapping("/tabCount")
+    public R<Map<String, Long>> tabCount() {
+        return R.ok(patientService.tabCount());
     }
 }

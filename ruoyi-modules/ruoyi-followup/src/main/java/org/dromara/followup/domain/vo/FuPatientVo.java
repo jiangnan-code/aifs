@@ -4,6 +4,8 @@ import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 import org.apache.fesod.sheet.annotation.ExcelIgnoreUnannotated;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
+import org.dromara.common.sensitive.annotation.Sensitive;
+import org.dromara.common.sensitive.core.SensitiveStrategy;
 import org.dromara.followup.domain.FuPatient;
 
 import java.io.Serial;
@@ -65,6 +67,7 @@ public class FuPatientVo implements Serializable {
      * 身份证号
      */
     @ExcelProperty(value = "身份证号")
+    @Sensitive(strategy = SensitiveStrategy.ID_CARD)
     private String idCard;
 
     /**
@@ -115,4 +118,24 @@ public class FuPatientVo implements Serializable {
     @ExcelProperty(value = "创建时间")
     private LocalDateTime createTime;
 
+
+    /**
+     * 年龄（派生）
+     */
+    private Integer age;
+
+    /**
+     * 当前项目组别名称（派生，医生视角）
+     */
+    private String groupName;
+
+    /**
+     * 加入项目时间（派生，医生视角）
+     */
+    private LocalDateTime bindTime;
+
+    /**
+     * 已执行随访次数（派生）
+     */
+    private Long followupCount;
 }

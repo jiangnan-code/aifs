@@ -100,4 +100,24 @@ public class FuPatientArchiveController extends BaseController {
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable("ids") Long[] ids) {
         return toAjax(patientArchiveService.deleteWithValidByIds(List.of(ids), true));
     }
+
+    /**
+     * 查询患者健康档案
+     */
+    @SaCheckPermission("followup:patientArchive:query")
+    @GetMapping("/patient/{patientId}")
+    public R<FuPatientArchiveVo> byPatient(@PathVariable("patientId") Long patientId) {
+        return R.ok(patientArchiveService.queryByPatient(patientId));
+    }
+
+    /**
+     * 保存患者健康档案（新增或修改）
+     */
+    @SaCheckPermission("followup:patientArchive:edit")
+    @Log(title = "健康档案", businessType = BusinessType.UPDATE)
+    @PutMapping("/patient")
+    public R<Void> saveByPatient(@Validated(AddGroup.class) @RequestBody FuPatientArchiveBo bo) {
+        patientArchiveService.saveByPatient(bo);
+        return R.ok();
+    }
 }

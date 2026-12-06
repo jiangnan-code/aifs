@@ -108,4 +108,19 @@ public class FuFollowupTaskVo implements Serializable {
     @ExcelProperty(value = "创建时间")
     private LocalDateTime createTime;
 
+
+    /**
+     * 患者姓名（派生）
+     */
+    private String patientName;
+
+    /**
+     * 显示状态（派生）：done已完成 todo未完成 overdue已延期
+     */
+    private String displayStatus;
+
+    /**
+     * 显示文案（派生，患者端）：具体日期之前完成 / 逾期未完成 / 已完成
+     */
+    private String displayText;
 }

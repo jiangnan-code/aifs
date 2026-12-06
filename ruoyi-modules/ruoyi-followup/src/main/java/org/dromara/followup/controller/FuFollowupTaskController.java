@@ -22,6 +22,10 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
+import java.time.LocalDate;
+import org.dromara.followup.domain.dto.CalendarItemVo;
+import org.springframework.format.annotation.DateTimeFormat;
 
 /**
  * 随访任务
@@ -99,5 +103,27 @@ public class FuFollowupTaskController extends BaseController {
     @DeleteMapping("/{ids}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable("ids") Long[] ids) {
         return toAjax(followupTaskService.deleteWithValidByIds(List.of(ids), true));
+    }
+
+    /**
+     * 任务日历：按日历显示随访任务（患者姓名-随访任务），状态为已完成、未完成、已延期
+     */
+    @SaCheckPermission("followup:followupTask:list")
+    @GetMapping("/calendar")
+    public R<List<CalendarItemVo>> calendar(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate start,
+                                            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end,
+                                            @RequestParam(required = false) String type,
+                                            @RequestParam(required = false) String displayStatus,
+                                            @RequestParam(required = false) Long patientId) {
+        return R.ok(followupTaskService.calendar(start, end, type, displayStatus, patientId));
+    }
+
+    /**
+     * 多标签数量（待执行/未来一周待执行/已执行）
+     */
+    @SaCheckPermission("followup:followupTask:list")
+    @GetMapping("/tabCount")
+    public R<Map<String, Long>> tabCount(@RequestParam(required = false) Long patientId) {
+        return R.ok(followupTaskService.tabCount(patientId));
     }
 }

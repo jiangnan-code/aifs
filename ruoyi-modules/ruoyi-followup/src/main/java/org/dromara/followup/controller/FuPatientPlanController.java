@@ -22,6 +22,10 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
+import org.dromara.followup.domain.dto.PlanAssignBo;
+import org.dromara.followup.engine.HealthPlanEngine;
+import org.dromara.followup.domain.FuProjectGroup;
 
 /**
  * 患者健康方案
@@ -35,6 +39,7 @@ import java.util.List;
 public class FuPatientPlanController extends BaseController {
 
     private final IFuPatientPlanService patientPlanService;
+    private final HealthPlanEngine engine;
 
     /**
      * 查询患者健康方案列表
@@ -99,5 +104,60 @@ public class FuPatientPlanController extends BaseController {
     @DeleteMapping("/{ids}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable("ids") Long[] ids) {
         return toAjax(patientPlanService.deleteWithValidByIds(List.of(ids), true));
+    }
+
+    /**
+     * 分配健康方案（auto=true 时按组别规则自动选择组别）
+     */
+    @SaCheckPermission("followup:patientPlan:add")
+    @Log(title = "分配健康方案", businessType = BusinessType.INSERT)
+    @RepeatSubmit()
+    @PostMapping("/assign")
+    public R<Long> assign(@RequestBody PlanAssignBo bo) {
+        return R.ok(patientPlanService.assign(bo).getId());
+    }
+
+    /**
+     * 切换健康方案
+     *
+     * @param id 当前进行中的方案ID
+     */
+    @SaCheckPermission("followup:patientPlan:edit")
+    @Log(title = "切换健康方案", businessType = BusinessType.UPDATE)
+    @RepeatSubmit()
+    @PutMapping("/switch/{id}")
+    public R<Long> switchPlan(@PathVariable("id") Long id, @RequestBody PlanAssignBo bo) {
+        return R.ok(patientPlanService.switchPlan(id, bo).getId());
+    }
+
+    /**
+     * 取消健康方案
+     *
+     * @param id 方案ID
+     */
+    @SaCheckPermission("followup:patientPlan:edit")
+    @Log(title = "取消健康方案", businessType = BusinessType.UPDATE)
+    @PutMapping("/cancel/{id}")
+    public R<Void> cancel(@PathVariable("id") Long id, @RequestParam(required = false) String reason) {
+        patientPlanService.cancel(id, reason);
+        return R.ok();
+    }
+
+    /**
+     * 按规则推荐组别
+     */
+    @SaCheckPermission("followup:patientPlan:add")
+    @GetMapping("/suggestGroup")
+    public R<FuProjectGroup> suggestGroup(@RequestParam Long patientId, @RequestParam Long projectId) {
+        return R.ok(engine.suggestGroup(patientId, projectId));
+    }
+
+    /**
+     * 按状态统计数量
+     */
+    @SaCheckPermission("followup:patientPlan:list")
+    @GetMapping("/statusCount")
+    public R<Map<String, Long>> statusCount() {
+        return R.ok(patientPlanService.statusCount());
     }
 }
