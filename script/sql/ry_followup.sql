@@ -950,6 +950,7 @@ insert into sys_menu values(3102, '数据治理', 3000, 31, 'govern', 'followup/
 insert into sys_menu values(31021, '科研数据导出', 3102, 1, '#', '', '', 'N', 'Y', 'F', '0', '0', 'followup:govern:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(31022, '变量明细导入', 3102, 2, '#', '', '', 'N', 'Y', 'F', '0', '0', 'followup:formVariable:import', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(31023, '文章审核', 3102, 3, '#', '', '', 'N', 'Y', 'F', '0', '0', 'followup:article:audit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(3103, '健康方案配置', 3000, 1, 'scheme', 'followup/scheme/index', '', 'N', 'Y', 'C', '0', '0', 'followup:projectGroup:list', 'tree', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '按项目组别配置随访/宣教/用药/运动/饮食方案');
 
 -- ----------------------------
 -- 角色：随访运营、医生（权限按需在后台调整）
@@ -960,7 +961,9 @@ insert into sys_role_menu select 30, menu_id from sys_menu where menu_id = 3000 
 insert into sys_role_menu select 31, menu_id from sys_menu where perms in ('followup:stats:dashboard')
     or perms like 'followup:patient:%' or perms like 'followup:patientArchive:%' or perms like 'followup:patientPlan:%'
     or perms like 'followup:followupTask:%' or perms like 'followup:article:%' or perms like 'followup:visitRecord:%'
-    or perms like 'followup:alertRecord:%' or perms = 'followup:projectGroup:list' or perms = 'followup:planFollowup:query';
+    or perms like 'followup:alertRecord:%' or perms in ('followup:projectGroup:list', 'followup:planFollowup:query', 'followup:project:list', 'followup:project:query');
+-- 健康方案配置页面复用 projectGroup:list 权限标识，但医生无方案维护权限，不授予该菜单
+delete from sys_role_menu where role_id = 31 and menu_id = 3103;
 insert into sys_role_menu values (31, 3000);
 
 -- ----------------------------

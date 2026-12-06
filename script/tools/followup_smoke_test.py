@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""
+"""需在全新初始化的数据库上执行（小程序账号等数据不可重复注册）。
+
 随访平台接口冒烟测试（端到端走通 运营建项目 -> 建表单 -> 配方案 -> 分配 -> 生成任务 -> 填写 -> 预警 -> 切换）。
 
 用法：先启动后端（建议关闭验证码与接口加密：--captcha.enable=false --api-decrypt.enabled=false），然后
@@ -117,7 +118,8 @@ ok("组别（自动分组规则）、周期随访方案、收集表单、用药�
 call("PUT", f"/followup/project/changeStatus/{project['id']}/1")
 illegal = call("PUT", f"/followup/project/changeStatus/{project['id']}/0", expect_ok=False)
 assert illegal["code"] != 200
-call("POST", "/followup/doctor", {"userId": ADMIN, "name": "王医生", "phone": "139" + SUFFIX + "00", "hospital": "测试医院", "dept": "内分泌科"})
+r = call("POST", "/followup/doctor", {"userId": ADMIN, "name": "王医生", "phone": "139" + SUFFIX + "00", "hospital": "测试医院", "dept": "内分泌科"}, expect_ok=False)
+assert r["code"] == 200 or "已关联医生" in r["msg"], r  # 重复执行时管理员已是医生
 mem = call("GET", f"/followup/projectMember/candidates?projectId={project['id']}&type=2")["data"]
 assert any(c["id"] == ADMIN for c in mem)
 call("POST", "/followup/projectMember/batch", {"projectId": project["id"], "type": "2", "ids": [ADMIN]})

@@ -40,7 +40,11 @@ public class FuPatientArchiveServiceImpl implements IFuPatientArchiveService {
      */
     @Override
     public FuPatientArchiveVo queryById(Long id) {
-        return patientArchiveMapper.selectVoById(id);
+        FuPatientArchiveVo vo = patientArchiveMapper.selectVoById(id);
+        if (vo != null) {
+            context.checkPatientAccess(vo.getPatientId());
+        }
+        return vo;
     }
 
     /**
@@ -70,7 +74,9 @@ public class FuPatientArchiveServiceImpl implements IFuPatientArchiveService {
 
     private LambdaQueryWrapper<FuPatientArchive> buildQueryWrapper(FuPatientArchiveBo bo) {
         Map<String, Object> params = bo.getParams();
+        String scope = context.patientScopeSql();
         return QueryBuilder.lambda(FuPatientArchive.class)
+            .inSql(scope != null, FuPatientArchive::getPatientId, scope)
             .eqIfPresent(FuPatientArchive::getPatientId, bo.getPatientId())
             .betweenParams(FuPatientArchive::getCreateTime, params, "beginCreateTime", "endCreateTime")
             .orderByDesc(FuPatientArchive::getCreateTime)
@@ -131,6 +137,7 @@ public class FuPatientArchiveServiceImpl implements IFuPatientArchiveService {
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
+        patientArchiveMapper.selectByIds(ids).forEach(r -> context.checkPatientAccess(r.getPatientId()));
         return patientArchiveMapper.deleteByIds(ids) > 0;
     }
 

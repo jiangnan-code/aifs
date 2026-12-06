@@ -12,6 +12,7 @@ import org.dromara.followup.domain.bo.FuFormRecordBo;
 import org.dromara.followup.domain.vo.FuFormRecordVo;
 import org.dromara.followup.mapper.FuFormRecordMapper;
 import org.dromara.followup.service.IFuFormRecordService;
+import org.dromara.followup.support.FollowupContext;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -28,6 +29,7 @@ import java.util.Map;
 public class FuFormRecordServiceImpl implements IFuFormRecordService {
 
     private final FuFormRecordMapper formRecordMapper;
+    private final FollowupContext context;
 
     /**
      * 查询表单填写记录
@@ -67,7 +69,9 @@ public class FuFormRecordServiceImpl implements IFuFormRecordService {
 
     private LambdaQueryWrapper<FuFormRecord> buildQueryWrapper(FuFormRecordBo bo) {
         Map<String, Object> params = bo.getParams();
+        String scope = context.patientScopeSql();
         return QueryBuilder.lambda(FuFormRecord.class)
+            .inSql(scope != null, FuFormRecord::getPatientId, scope)
             .eqIfPresent(FuFormRecord::getFormId, bo.getFormId())
             .eqIfPresent(FuFormRecord::getPatientId, bo.getPatientId())
             .eqIfPresent(FuFormRecord::getTaskId, bo.getTaskId())

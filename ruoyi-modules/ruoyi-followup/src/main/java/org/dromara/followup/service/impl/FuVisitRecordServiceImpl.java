@@ -12,6 +12,7 @@ import org.dromara.followup.domain.bo.FuVisitRecordBo;
 import org.dromara.followup.domain.vo.FuVisitRecordVo;
 import org.dromara.followup.mapper.FuVisitRecordMapper;
 import org.dromara.followup.service.IFuVisitRecordService;
+import org.dromara.followup.support.FollowupContext;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -28,6 +29,7 @@ import java.util.Map;
 public class FuVisitRecordServiceImpl implements IFuVisitRecordService {
 
     private final FuVisitRecordMapper visitRecordMapper;
+    private final FollowupContext context;
 
     /**
      * 查询就诊记录
@@ -37,7 +39,11 @@ public class FuVisitRecordServiceImpl implements IFuVisitRecordService {
      */
     @Override
     public FuVisitRecordVo queryById(Long id) {
-        return visitRecordMapper.selectVoById(id);
+        FuVisitRecordVo vo = visitRecordMapper.selectVoById(id);
+        if (vo != null) {
+            context.checkPatientAccess(vo.getPatientId());
+        }
+        return vo;
     }
 
     /**
@@ -67,7 +73,9 @@ public class FuVisitRecordServiceImpl implements IFuVisitRecordService {
 
     private LambdaQueryWrapper<FuVisitRecord> buildQueryWrapper(FuVisitRecordBo bo) {
         Map<String, Object> params = bo.getParams();
+        String scope = context.patientScopeSql();
         return QueryBuilder.lambda(FuVisitRecord.class)
+            .inSql(scope != null, FuVisitRecord::getPatientId, scope)
             .eqIfPresent(FuVisitRecord::getPatientId, bo.getPatientId())
             .likeIfText(FuVisitRecord::getHospital, bo.getHospital())
             .betweenParams(FuVisitRecord::getCreateTime, params, "beginCreateTime", "endCreateTime")
@@ -109,6 +117,11 @@ public class FuVisitRecordServiceImpl implements IFuVisitRecordService {
      * 保存前的数据校验
      */
     private void validEntityBeforeSave(FuVisitRecord entity) {
+        Long patientId = entity.getPatientId() != null ? entity.getPatientId()
+            : entity.getId() == null ? null : visitRecordMapper.selectById(entity.getId()).getPatientId();
+        if (patientId != null) {
+            context.checkPatientAccess(patientId);
+        }
     }
 
     /**
@@ -120,6 +133,7 @@ public class FuVisitRecordServiceImpl implements IFuVisitRecordService {
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
+        visitRecordMapper.selectByIds(ids).forEach(r -> context.checkPatientAccess(r.getPatientId()));
         return visitRecordMapper.deleteByIds(ids) > 0;
     }
 }

@@ -12,6 +12,7 @@ import org.dromara.followup.domain.bo.FuRemindBo;
 import org.dromara.followup.domain.vo.FuRemindVo;
 import org.dromara.followup.mapper.FuRemindMapper;
 import org.dromara.followup.service.IFuRemindService;
+import org.dromara.followup.support.FollowupContext;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -28,6 +29,7 @@ import java.util.Map;
 public class FuRemindServiceImpl implements IFuRemindService {
 
     private final FuRemindMapper remindMapper;
+    private final FollowupContext context;
 
     /**
      * 查询提醒
@@ -67,7 +69,9 @@ public class FuRemindServiceImpl implements IFuRemindService {
 
     private LambdaQueryWrapper<FuRemind> buildQueryWrapper(FuRemindBo bo) {
         Map<String, Object> params = bo.getParams();
+        String scope = context.patientScopeSql();
         return QueryBuilder.lambda(FuRemind.class)
+            .inSql(scope != null, FuRemind::getPatientId, scope)
             .eqIfPresent(FuRemind::getPatientId, bo.getPatientId())
             .eqIfPresent(FuRemind::getUserId, bo.getUserId())
             .eqIfText(FuRemind::getRemindType, bo.getRemindType())

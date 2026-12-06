@@ -1,0 +1,20 @@
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch(); const page = await (await b.newContext({ acceptDownloads: true })).newPage();
+  page.setDefaultTimeout(8000);
+  const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+  page.on('response', async (r) => { if (r.url().includes('/govern/import')) console.log('import resp', (await r.text()).slice(0, 300)); });
+  await page.goto('' + (process.env.UI_URL || 'http://localhost:5173') + '/#/login'); await page.fill('input[placeholder="密码"]', 'admin123'); await page.click('button:has-text("登 录")'); await page.waitForURL(/dashboard/);
+  await page.click('.el-menu-item:has-text("数据治理")'); await page.waitForTimeout(800);
+  const card = page.locator('.el-card').first();
+  await card.locator('.el-form-item:has-text("随访项目") .el-select').click(); await page.waitForTimeout(700);
+  await page.locator('.el-select-dropdown:visible .el-select-dropdown__item').filter({ hasText: '项目' }).first().click(); await page.waitForTimeout(300);
+  await card.locator('.el-form-item:has-text("CRF表单") .el-select').click(); await page.waitForTimeout(700);
+  await page.locator('.el-select-dropdown:visible .el-select-dropdown__item').filter({ hasText: '血糖表' }).first().click();
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('button:has-text("导出宽表")')]);
+  await dl.saveAs(require('path').join(require('os').tmpdir(), 'fu-wide.xlsx'));
+  await card.locator('input[type=file]').setInputFiles(require('path').join(require('os').tmpdir(), 'fu-wide.xlsx'));
+  await page.waitForTimeout(2500);
+  console.log('alert:', await page.locator('.el-alert').first().innerText().catch(() => 'none'));
+  console.log('errors', errs); await b.close();
+})();

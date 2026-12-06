@@ -2,7 +2,21 @@ package org.dromara.followup.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import cn.hutool.core.lang.Validator;
+import cn.hutool.crypto.digest.BCrypt;
 import lombok.RequiredArgsConstructor;
+import org.dromara.common.core.constant.SystemConstants;
+import org.dromara.common.core.enums.UserType;
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.core.utils.StringUtils;
+import org.dromara.system.domain.SysRole;
+import org.dromara.system.domain.SysUser;
+import org.dromara.system.domain.SysUserRole;
+import org.dromara.system.mapper.SysRoleMapper;
+import org.dromara.system.mapper.SysUserMapper;
+import org.dromara.system.mapper.SysUserRoleMapper;
+import org.dromara.system.service.ISysConfigService;
+import org.springframework.transaction.annotation.Transactional;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
@@ -27,7 +41,14 @@ import java.util.Map;
 @Service
 public class FuDoctorServiceImpl implements IFuDoctorService {
 
+    /** 医生 PC 端角色标识（见 ry_followup.sql） */
+    private static final String DOCTOR_ROLE_KEY = "followup_doctor";
+
     private final FuDoctorMapper doctorMapper;
+    private final SysUserMapper userMapper;
+    private final SysUserRoleMapper userRoleMapper;
+    private final SysRoleMapper roleMapper;
+    private final ISysConfigService configService;
 
     /**
      * 查询医生
@@ -86,9 +107,14 @@ public class FuDoctorServiceImpl implements IFuDoctorService {
      * @return 是否新增成功
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Boolean insertByBo(FuDoctorBo bo) {
         FuDoctor add = MapstructUtils.convert(bo, FuDoctor.class);
         validEntityBeforeSave(add);
+        if (add.getUserId() == null) {
+            add.setUserId(ensureAccount(add));
+            validEntityBeforeSave(add);
+        }
         boolean flag = doctorMapper.insert(add) > 0;
         if (flag) {
             bo.setId(add.getId());
@@ -110,18 +136,56 @@ public class FuDoctorServiceImpl implements IFuDoctorService {
     }
 
     /**
+     * 后台新增医生未指定账号时，按手机号复用已有系统用户，否则创建账号（初始密码取系统参数）并授予随访医生角色
+     */
+    private Long ensureAccount(FuDoctor doctor) {
+        if (StringUtils.isBlank(doctor.getPhone())) {
+            throw new ServiceException("未关联系统账号时手机号不能为空");
+        }
+        if (!Validator.isMobile(doctor.getPhone())) {
+            throw new ServiceException("手机号格式不正确");
+        }
+        SysUser exist = userMapper.selectOne(QueryBuilder.lambda(SysUser.class)
+            .eq(SysUser::getUserName, doctor.getPhone()).or().eq(SysUser::getPhoneNumber, doctor.getPhone()).build(), false);
+        Long userId;
+        if (exist != null) {
+            userId = exist.getUserId();
+        } else {
+            SysUser user = new SysUser();
+            user.setUserName(doctor.getPhone());
+            user.setNickName(doctor.getName());
+            user.setPhoneNumber(doctor.getPhone());
+            user.setUserType(UserType.SYS_USER.getUserType());
+            user.setPassword(BCrypt.hashpw(StringUtils.blankToDefault(configService.selectConfigByKey("sys.user.initPassword"), "123456")));
+            user.setStatus(SystemConstants.NORMAL);
+            user.setRemark("随访医生账号（后台新增医生自动创建）");
+            userMapper.insert(user);
+            userId = user.getUserId();
+        }
+        SysRole role = roleMapper.selectOne(QueryBuilder.lambda(SysRole.class).eq(SysRole::getRoleKey, DOCTOR_ROLE_KEY).build(), false);
+        if (role != null && !userRoleMapper.exists(QueryBuilder.lambda(SysUserRole.class)
+            .eq(SysUserRole::getUserId, userId).eq(SysUserRole::getRoleId, role.getRoleId()).build())) {
+            SysUserRole ur = new SysUserRole();
+            ur.setUserId(userId);
+            ur.setRoleId(role.getRoleId());
+            userRoleMapper.insert(ur);
+        }
+        return userId;
+    }
+
+    /**
      * 保存前的数据校验
      */
     private void validEntityBeforeSave(FuDoctor entity) {
         if (entity.getUserId() != null && doctorMapper.exists(QueryBuilder.lambda(FuDoctor.class)
             .eq(FuDoctor::getUserId, entity.getUserId())
             .ne(entity.getId() != null, FuDoctor::getId, entity.getId()).build())) {
-            throw new org.dromara.common.core.exception.ServiceException("该账号已关联医生");
+            throw new ServiceException("该账号已关联医生");
         }
         if (entity.getPhone() != null && doctorMapper.exists(QueryBuilder.lambda(FuDoctor.class)
             .eq(FuDoctor::getPhone, entity.getPhone())
             .ne(entity.getId() != null, FuDoctor::getId, entity.getId()).build())) {
-            throw new org.dromara.common.core.exception.ServiceException("手机号已被其他医生使用");
+            throw new ServiceException("手机号已被其他医生使用");
         }
     }
 

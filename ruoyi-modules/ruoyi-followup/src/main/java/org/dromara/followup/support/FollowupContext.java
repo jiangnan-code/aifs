@@ -88,6 +88,15 @@ public class FollowupContext {
     }
 
     /**
+     * 医生数据范围内的患者ID子查询（非医生返回 null 表示不限制），用于 inSql 过滤患者相关列表
+     */
+    public String patientScopeSql() {
+        Long doctorUserId = doctorScope();
+        return doctorUserId == null ? null
+            : "select patient_id from fu_patient_doctor where del_flag = '0' and bind_status = '0' and doctor_id = " + doctorUserId;
+    }
+
+    /**
      * 校验当前用户能否访问指定患者
      *
      * @param patientId 患者ID

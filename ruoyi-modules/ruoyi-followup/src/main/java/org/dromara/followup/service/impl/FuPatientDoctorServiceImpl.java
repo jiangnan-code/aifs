@@ -12,6 +12,7 @@ import org.dromara.followup.domain.bo.FuPatientDoctorBo;
 import org.dromara.followup.domain.vo.FuPatientDoctorVo;
 import org.dromara.followup.mapper.FuPatientDoctorMapper;
 import org.dromara.followup.service.IFuPatientDoctorService;
+import org.dromara.followup.support.FollowupContext;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -28,6 +29,7 @@ import java.util.Map;
 public class FuPatientDoctorServiceImpl implements IFuPatientDoctorService {
 
     private final FuPatientDoctorMapper patientDoctorMapper;
+    private final FollowupContext context;
 
     /**
      * 查询患者医生绑定
@@ -67,7 +69,9 @@ public class FuPatientDoctorServiceImpl implements IFuPatientDoctorService {
 
     private LambdaQueryWrapper<FuPatientDoctor> buildQueryWrapper(FuPatientDoctorBo bo) {
         Map<String, Object> params = bo.getParams();
+        String scope = context.patientScopeSql();
         return QueryBuilder.lambda(FuPatientDoctor.class)
+            .inSql(scope != null, FuPatientDoctor::getPatientId, scope)
             .eqIfPresent(FuPatientDoctor::getPatientId, bo.getPatientId())
             .eqIfPresent(FuPatientDoctor::getDoctorId, bo.getDoctorId())
             .eqIfPresent(FuPatientDoctor::getProjectId, bo.getProjectId())

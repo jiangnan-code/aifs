@@ -1,5 +1,6 @@
 package org.dromara.followup.service.impl;
 
+import cn.hutool.core.date.LocalDateTimeUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.fesod.sheet.FesodSheet;
@@ -24,6 +25,8 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.*;
 
 /**
@@ -35,6 +38,9 @@ import java.util.*;
 @RequiredArgsConstructor
 @Service
 public class FuDataGovernServiceImpl implements IFuDataGovernService {
+
+    /** 导出宽表变量列表头：变量名称(变量编码) */
+    private static final Pattern EXPORT_HEAD = Pattern.compile("^(.*)\\(([^()]+)\\)$");
 
     private static final int MAX_ROWS = 10000;
 
@@ -74,10 +80,19 @@ public class FuDataGovernServiceImpl implements IFuDataGovernService {
         Map<String, Integer> baseCols = new HashMap<>();
         header.forEach((i, h) -> {
             String name = StringUtils.trim(h);
+            if ("提交时间".equals(name)) {
+                // 兼容科研导出宽表回导
+                name = "填写日期";
+            }
             if (List.of("姓名", "手机号", "身份证号", "性别", "出生日期", "填写日期").contains(name)) {
                 baseCols.put(name, i);
-            } else if (name != null && byKey.containsKey(name)) {
-                varCols.put(i, byKey.get(name));
+            } else if (name != null) {
+                // 支持“变量编码”“变量名称”以及导出宽表的“变量名称(变量编码)”三种表头
+                Matcher m = EXPORT_HEAD.matcher(name);
+                FuFormVariable v = m.matches() && byKey.containsKey(m.group(2)) ? byKey.get(m.group(2)) : byKey.get(name);
+                if (v != null) {
+                    varCols.put(i, v);
+                }
             }
         });
         if (!baseCols.containsKey("姓名") || !baseCols.containsKey("手机号")) {
@@ -174,7 +189,7 @@ public class FuDataGovernServiceImpl implements IFuDataGovernService {
             .build());
         Map<Long, FuPatient> patients = records.isEmpty() ? Map.of()
             : StreamUtils.toIdentityMap(patientMapper.selectByIds(StreamUtils.toSet(records, FuFormRecord::getPatientId)), FuPatient::getId);
-        List<String> head = new ArrayList<>(List.of("记录ID", "患者ID", "姓名", "表单版本", "填写人", "提交时间"));
+        List<String> head = new ArrayList<>(List.of("记录ID", "患者ID", "姓名", "手机号", "表单版本", "填写人", "提交时间"));
         variables.forEach(v -> head.add(v.getVarName() + "(" + v.getVarCode() + ")"));
         List<List<Object>> data = new ArrayList<>();
         for (FuFormRecord rec : records) {
@@ -184,9 +199,10 @@ public class FuDataGovernServiceImpl implements IFuDataGovernService {
             line.add(String.valueOf(rec.getPatientId()));
             FuPatient p = patients.get(rec.getPatientId());
             line.add(p == null ? "" : p.getName());
+            line.add(p == null ? "" : p.getPhone());
             line.add(rec.getFormVersion());
             line.add(FollowupConstants.FILL_PATIENT.equals(rec.getFillBy()) ? "患者" : "医生");
-            line.add(rec.getSubmitTime() == null ? "" : rec.getSubmitTime().toString());
+            line.add(rec.getSubmitTime() == null ? "" : LocalDateTimeUtil.formatNormal(rec.getSubmitTime()));
             for (FuFormVariable v : variables) {
                 Object val = values.get(v.getVarCode());
                 line.add(val instanceof Collection<?> c ? String.join("|", StreamUtils.toList(new ArrayList<>(c), String::valueOf)) : val);
