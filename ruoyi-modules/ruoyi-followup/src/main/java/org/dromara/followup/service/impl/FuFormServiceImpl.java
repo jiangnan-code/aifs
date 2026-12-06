@@ -1,5 +1,6 @@
 package org.dromara.followup.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
@@ -238,14 +239,9 @@ public class FuFormServiceImpl implements IFuFormService {
                 .eq(FuFormVariable::getFormId, src.getId()).build());
             List<FuFormVariable> copies = new ArrayList<>(vars.size());
             for (FuFormVariable v : vars) {
-                FuFormVariable c = MapstructUtils.convert(v, FuFormVariable.class);
-                c.setId(null);
+                FuFormVariable c = BeanUtil.copyProperties(v, FuFormVariable.class,
+                    "id", "createBy", "createTime", "createDept", "updateBy", "updateTime");
                 c.setFormId(form.getId());
-                c.setCreateBy(null);
-                c.setCreateTime(null);
-                c.setCreateDept(null);
-                c.setUpdateBy(null);
-                c.setUpdateTime(null);
                 copies.add(c);
             }
             if (!copies.isEmpty()) {

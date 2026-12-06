@@ -113,6 +113,16 @@ public class FuDoctorServiceImpl implements IFuDoctorService {
      * 保存前的数据校验
      */
     private void validEntityBeforeSave(FuDoctor entity) {
+        if (entity.getUserId() != null && doctorMapper.exists(QueryBuilder.lambda(FuDoctor.class)
+            .eq(FuDoctor::getUserId, entity.getUserId())
+            .ne(entity.getId() != null, FuDoctor::getId, entity.getId()).build())) {
+            throw new org.dromara.common.core.exception.ServiceException("该账号已关联医生");
+        }
+        if (entity.getPhone() != null && doctorMapper.exists(QueryBuilder.lambda(FuDoctor.class)
+            .eq(FuDoctor::getPhone, entity.getPhone())
+            .ne(entity.getId() != null, FuDoctor::getId, entity.getId()).build())) {
+            throw new org.dromara.common.core.exception.ServiceException("手机号已被其他医生使用");
+        }
     }
 
     /**

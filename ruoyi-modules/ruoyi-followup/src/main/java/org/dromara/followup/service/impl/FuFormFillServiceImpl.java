@@ -24,9 +24,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeParseException;
 import java.util.*;
 
 /**
@@ -43,9 +41,9 @@ public class FuFormFillServiceImpl implements IFuFormFillService {
     private final FuFormMapper formMapper;
     private final FuFormVariableMapper variableMapper;
     private final FuFormRecordMapper recordMapper;
-    private final FuFormRecordValueMapper recordValueMapper;
     private final IFuFollowupTaskService taskService;
     private final FormValidator formValidator;
+    private final org.dromara.followup.engine.RecordValueWriter recordValueWriter;
     private final FollowupContext context;
     private final ApplicationEventPublisher publisher;
 
@@ -166,51 +164,11 @@ public class FuFormFillServiceImpl implements IFuFormFillService {
         tfUpdate.setStatus(submit ? FollowupConstants.TASK_FORM_SUBMITTED : FollowupConstants.TASK_FORM_DRAFT);
         taskFormMapper.updateById(tfUpdate);
         if (submit) {
-            writeValues(record, variables, data);
+            recordValueWriter.write(record, variables, data);
             publisher.publishEvent(new FormSubmittedEvent(record.getId(), record.getPatientId(), record.getFormId(), record.getProjectId()));
             tryComplete(task);
         }
         return record.getId();
-    }
-
-    /**
-     * 按变量拆分存储表单值，用于科研检索、统计、预警与条件规则
-     */
-    private void writeValues(FuFormRecord record, List<FuFormVariable> variables, Map<String, Object> data) {
-        recordValueMapper.delete(QueryBuilder.lambda(FuFormRecordValue.class).eq(FuFormRecordValue::getRecordId, record.getId()).build());
-        List<FuFormRecordValue> values = new ArrayList<>();
-        for (FuFormVariable v : variables) {
-            Object value = data.get(v.getVarCode());
-            if (value == null) {
-                continue;
-            }
-            FuFormRecordValue rv = new FuFormRecordValue();
-            rv.setRecordId(record.getId());
-            rv.setFormId(record.getFormId());
-            rv.setPatientId(record.getPatientId());
-            rv.setVarCode(v.getVarCode());
-            if ("number".equals(v.getVarType())) {
-                BigDecimal num = FormValidator.toNumber(value);
-                rv.setValueNum(num);
-            } else if ("date".equals(v.getVarType()) || "datetime".equals(v.getVarType())) {
-                rv.setValueDate(parseDate(String.valueOf(value)));
-                rv.setValueText(String.valueOf(value));
-            } else {
-                rv.setValueText(value instanceof Collection<?> ? JsonUtils.toJsonString(value) : StringUtils.substring(String.valueOf(value), 0, 2000));
-            }
-            values.add(rv);
-        }
-        if (!values.isEmpty()) {
-            recordValueMapper.insertBatch(values);
-        }
-    }
-
-    private static LocalDateTime parseDate(String s) {
-        try {
-            return s.length() <= 10 ? java.time.LocalDate.parse(s).atStartOfDay() : LocalDateTime.parse(s.replace(' ', 'T'));
-        } catch (DateTimeParseException e) {
-            return null;
-        }
     }
 
     /**

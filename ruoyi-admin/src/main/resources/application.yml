@@ -388,3 +388,15 @@ spring.ai.mcp:
             - -y
             - '@modelcontextprotocol/server-filesystem'
             - D:/data
+
+--- # 智能患者随访平台
+followup:
+  wx:
+    # 小程序 appid -> appsecret（医生端、患者端各一个），登录时 body 传 appid 与 accountType(doctor/patient)
+    apps:
+      wx0000000000000000: your-app-secret
+  qrcode:
+    # 医生二维码 scene 签名密钥，生产环境务必修改
+    secret: change-me-followup-qrcode
+    # 患者扫码后进入的小程序页面
+    page: pages/bind/index

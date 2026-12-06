@@ -645,23 +645,126 @@ public class {cls}Controller extends BaseController {{
     MENUS.append((cls, cn, biz))
 
 
+EXTRA_SQL = r"""
+-- ----------------------------
+-- 索引与唯一约束
+-- ----------------------------
+alter table fu_project add unique index uk_project_code (project_code, del_flag);
+alter table fu_project_member add index idx_member_project (project_id, member_type, user_id);
+alter table fu_project_group add index idx_group_project (project_id);
+alter table fu_form add index idx_form_project (project_id, source_form_id);
+alter table fu_form_variable add index idx_var_form (form_id, var_code);
+alter table fu_form_record add index idx_record_patient (patient_id, form_id), add index idx_record_task (task_id);
+alter table fu_form_record_value add index idx_value_record (record_id), add index idx_value_patient (patient_id, var_code);
+alter table fu_plan_followup add index idx_plan_followup_group (group_id);
+alter table fu_plan_followup_form add index idx_pff_plan (plan_id);
+alter table fu_plan_education add index idx_plan_edu_group (group_id);
+alter table fu_plan_drug add index idx_plan_drug_group (group_id);
+alter table fu_plan_exercise add index idx_plan_ex_group (group_id);
+alter table fu_plan_diet add index idx_plan_diet_group (group_id);
+alter table fu_doctor add index idx_doctor_user (user_id), add index idx_doctor_phone (phone);
+alter table fu_patient add index idx_patient_user (user_id), add index idx_patient_name_phone (name, phone), add index idx_patient_id_card (id_card);
+alter table fu_patient_archive add index idx_archive_patient (patient_id);
+alter table fu_patient_doctor add index idx_pd_doctor (doctor_id, bind_status, group_id), add index idx_pd_patient (patient_id);
+alter table fu_patient_relative add index idx_relative_user (user_id);
+alter table fu_visit_record add index idx_visit_patient (patient_id), add index idx_visit_next (next_visit_date);
+alter table fu_patient_plan add index idx_pp_patient (patient_id, status), add index idx_pp_doctor (doctor_id, status);
+alter table fu_followup_task add index idx_task_doctor (doctor_id, status, plan_time), add index idx_task_patient (patient_id, plan_time), add index idx_task_plan (patient_plan_id, plan_followup_id);
+alter table fu_task_form add index idx_tf_task (task_id);
+alter table fu_remind add index idx_remind_send (send_status, remind_time), add index idx_remind_patient (patient_id, remind_type, biz_id);
+alter table fu_alert_record add index idx_alert_doctor (doctor_id, handle_status);
+alter table fu_wx_account add unique index uk_wx_openid (appid, openid, account_type, del_flag);
+
+-- ----------------------------
+-- 额外菜单与按钮权限
+-- ----------------------------
+insert into sys_menu values(3100, '工作台', 3000, 0, 'dashboard', 'followup/dashboard/index', '', 'N', 'Y', 'C', '0', '0', 'followup:stats:dashboard', 'dashboard', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '随访工作台');
+insert into sys_menu values(31001, '平台概览', 3100, 1, '#', '', '', 'N', 'Y', 'F', '0', '0', 'followup:stats:overview', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(3101, '任务日历', 3000, 30, 'calendar', 'followup/calendar/index', '', 'N', 'Y', 'C', '0', '0', 'followup:followupTask:list', 'date', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '任务日历');
+insert into sys_menu values(3102, '数据治理', 3000, 31, 'govern', 'followup/govern/index', '', 'N', 'Y', 'C', '0', '0', 'followup:govern:import', 'upload', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '历史数据导入与科研导出');
+insert into sys_menu values(31021, '科研数据导出', 3102, 1, '#', '', '', 'N', 'Y', 'F', '0', '0', 'followup:govern:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(31022, '变量明细导入', 3102, 2, '#', '', '', 'N', 'Y', 'F', '0', '0', 'followup:formVariable:import', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(31023, '文章审核', 3102, 3, '#', '', '', 'N', 'Y', 'F', '0', '0', 'followup:article:audit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+
+-- ----------------------------
+-- 角色：随访运营、医生（权限按需在后台调整）
+-- ----------------------------
+insert into sys_role values(30, '随访运营', 'followup_operator', 30, '1', 1, 1, '0', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '随访平台运营人员');
+insert into sys_role values(31, '随访医生', 'followup_doctor', 31, '1', 1, 1, '0', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '医生 PC 端，数据范围由业务层限定为本人患者');
+insert into sys_role_menu select 30, menu_id from sys_menu where menu_id = 3000 or parent_id = 3000 or perms like 'followup:%';
+insert into sys_role_menu select 31, menu_id from sys_menu where perms in ('followup:stats:dashboard')
+    or perms like 'followup:patient:%' or perms like 'followup:patientArchive:%' or perms like 'followup:patientPlan:%'
+    or perms like 'followup:followupTask:%' or perms like 'followup:article:%' or perms like 'followup:visitRecord:%'
+    or perms like 'followup:alertRecord:%' or perms = 'followup:projectGroup:list' or perms = 'followup:planFollowup:query';
+insert into sys_role_menu values (31, 3000);
+
+-- ----------------------------
+-- 字典
+-- ----------------------------
+insert into sys_dict_type values(300, '随访项目状态', 'fu_project_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '初始化->已发布->已关闭->已发布');
+insert into sys_dict_type values(301, '随访项目类型', 'fu_project_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_dict_type values(302, '表单发布状态', 'fu_form_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_dict_type values(303, '表单变量类型', 'fu_var_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_dict_type values(304, '随访类型', 'fu_followup_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_dict_type values(305, '随访方式', 'fu_followup_mode', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_dict_type values(306, '方案生效状态', 'fu_effect_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_dict_type values(307, '健康方案状态', 'fu_plan_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_dict_type values(308, '随访任务状态', 'fu_task_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_dict_type values(309, '文章状态', 'fu_article_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '草稿->待审核->正式');
+insert into sys_dict_type values(310, '预警级别', 'fu_alert_level', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_dict_type values(311, '预警处理状态', 'fu_alert_handle', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_dict_type values(312, '提醒类型', 'fu_remind_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_dict_type values(313, '项目人员类型', 'fu_member_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_dict_type values(314, '餐次', 'fu_meal_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+"""
+
+DICT_DATA = [
+    ("fu_project_status", [("初始化", "0", "info"), ("已发布", "1", "success"), ("已关闭", "2", "danger")]),
+    ("fu_project_type", [("临床研究", "1", "primary"), ("专病随访", "2", "success"), ("真实世界研究", "3", "warning")]),
+    ("fu_form_status", [("草稿", "0", "info"), ("已发布", "1", "success")]),
+    ("fu_var_type", [("单行文本", "text", ""), ("多行文本", "textarea", ""), ("数值", "number", ""), ("单选", "radio", ""),
+                     ("多选", "checkbox", ""), ("下拉", "select", ""), ("日期", "date", ""), ("日期时间", "datetime", ""), ("附件", "file", "")]),
+    ("fu_followup_type", [("单次随访", "1", "primary"), ("周期随访", "2", "success")]),
+    ("fu_followup_mode", [("医生填写", "1", "primary"), ("患者填写", "2", "success")]),
+    ("fu_effect_status", [("生效", "0", "success"), ("失效", "1", "info")]),
+    ("fu_plan_status", [("进行中", "0", "success"), ("已切换", "1", "warning"), ("已取消", "2", "info")]),
+    ("fu_task_status", [("待执行", "0", "warning"), ("已执行", "1", "success"), ("已取消", "2", "info")]),
+    ("fu_article_status", [("草稿", "0", "info"), ("待审核", "1", "warning"), ("正式", "2", "success"), ("驳回", "3", "danger")]),
+    ("fu_alert_level", [("提示", "1", "info"), ("警告", "2", "warning"), ("危急", "3", "danger")]),
+    ("fu_alert_handle", [("待处理", "0", "warning"), ("已处理", "1", "success"), ("忽略", "2", "info")]),
+    ("fu_remind_type", [("随访", "followup", ""), ("复诊", "visit", ""), ("用药", "drug", ""), ("运动", "exercise", ""),
+                        ("饮食", "diet", ""), ("宣教", "education", ""), ("预警", "alert", "")]),
+    ("fu_member_type", [("企业人员", "1", "primary"), ("医生", "2", "success")]),
+    ("fu_meal_type", [("早餐", "breakfast", ""), ("午餐", "lunch", ""), ("晚餐", "dinner", ""), ("加餐", "snack", "")]),
+]
+
+
+def extra_sql():
+    lines = [EXTRA_SQL]
+    code = 3000
+    for dtype, items in DICT_DATA:
+        for i, (label, value, cls) in enumerate(items):
+            lines.append(f"insert into sys_dict_data values({code}, {i + 1}, '{label}', '{value}', '{dtype}', '', '{cls}', '{'Y' if i == 0 else 'N'}', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');")
+            code += 1
+    return "\n".join(lines) + "\n"
+
 SQL, MENUS = [], []
 for s in SPECS:
     gen(*s)
 
 # 菜单 SQL
 menu = ["-- ----------------------------\n-- 随访平台菜单（一级目录 id 3000）\n-- ----------------------------",
-        "insert into sys_menu values('3000', '随访平台', '0', '6', 'followup', null, '', 1, 0, 'M', '0', '0', '', 'monitor', 103, 1, sysdate(), null, null, '智能患者随访平台');"]
+        "insert into sys_menu values(3000, '随访平台', 0, 6, 'followup', null, '', 'N', 'Y', 'M', '0', '0', '', 'monitor', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '智能患者随访平台');"]
 mid = 3001
 for cls, cn, biz in MENUS:
     comp = "followup/%s/index" % biz
-    menu.append(f"insert into sys_menu values('{mid}', '{cn}', '3000', '{len(menu)}', '{biz}', '{comp}', '', 1, 0, 'C', '0', '0', 'followup:{biz}:list', 'list', 103, 1, sysdate(), null, null, '{cn}菜单');")
+    menu.append(f"insert into sys_menu values({mid}, '{cn}', 3000, {len(menu)}, '{biz}', '{comp}', '', 'N', 'Y', 'C', '0', '0', 'followup:{biz}:list', 'list', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '{cn}菜单');")
     bid = mid * 10
     for i, (a, n) in enumerate([("query", "查询"), ("add", "新增"), ("edit", "修改"), ("remove", "删除"), ("export", "导出")]):
-        menu.append(f"insert into sys_menu values('{bid + i}', '{cn}{n}', '{mid}', '{i + 1}', '#', '', '', 1, 0, 'F', '0', '0', 'followup:{biz}:{a}', '#', 103, 1, sysdate(), null, null, '');")
+        menu.append(f"insert into sys_menu values({bid + i}, '{cn}{n}', {mid}, {i + 1}, '#', '', '', 'N', 'Y', 'F', '0', '0', 'followup:{biz}:{a}', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');")
     mid += 1
 
 os.makedirs(os.path.join(ROOT, "script/sql"), exist_ok=True)
 with open(os.path.join(ROOT, "script/sql/ry_followup.sql"), "w") as fh:
-    fh.write("-- 智能患者随访平台 建表与初始化脚本（MySQL）\n\n" + "\n".join(SQL) + "\n" + "\n".join(menu) + "\n")
+    fh.write("-- 智能患者随访平台 建表与初始化脚本（MySQL）\n\n" + "\n".join(SQL) + "\n" + "\n".join(menu) + "\n" + extra_sql())
 print("generated", len(SPECS), "entities,", len(MENUS), "controllers")
