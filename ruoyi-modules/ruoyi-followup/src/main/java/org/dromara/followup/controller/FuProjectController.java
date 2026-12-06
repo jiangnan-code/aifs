@@ -22,6 +22,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 随访项目
@@ -99,5 +100,27 @@ public class FuProjectController extends BaseController {
     @DeleteMapping("/{ids}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable("ids") Long[] ids) {
         return toAjax(projectService.deleteWithValidByIds(List.of(ids), true));
+    }
+
+    /**
+     * 项目状态流转（发布/关闭/重新发布）
+     *
+     * @param id     项目ID
+     * @param status 目标状态
+     */
+    @SaCheckPermission("followup:project:edit")
+    @Log(title = "随访项目", businessType = BusinessType.UPDATE)
+    @PutMapping("/changeStatus/{id}/{status}")
+    public R<Void> changeStatus(@PathVariable("id") Long id, @PathVariable("status") String status) {
+        return toAjax(projectService.changeStatus(id, status));
+    }
+
+    /**
+     * 按状态统计项目数量
+     */
+    @SaCheckPermission("followup:project:list")
+    @GetMapping("/statusCount")
+    public R<Map<String, Long>> statusCount() {
+        return R.ok(projectService.statusCount());
     }
 }

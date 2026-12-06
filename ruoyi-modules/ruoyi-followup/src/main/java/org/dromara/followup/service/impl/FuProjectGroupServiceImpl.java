@@ -12,6 +12,7 @@ import org.dromara.followup.domain.bo.FuProjectGroupBo;
 import org.dromara.followup.domain.vo.FuProjectGroupVo;
 import org.dromara.followup.mapper.FuProjectGroupMapper;
 import org.dromara.followup.service.IFuProjectGroupService;
+import org.dromara.followup.support.PlanGuard;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -28,6 +29,7 @@ import java.util.Map;
 public class FuProjectGroupServiceImpl implements IFuProjectGroupService {
 
     private final FuProjectGroupMapper projectGroupMapper;
+    private final PlanGuard planGuard;
 
     /**
      * 查询项目组别
@@ -72,7 +74,7 @@ public class FuProjectGroupServiceImpl implements IFuProjectGroupService {
             .likeIfText(FuProjectGroup::getGroupName, bo.getGroupName())
             .eqIfText(FuProjectGroup::getDiseaseStage, bo.getDiseaseStage())
             .betweenParams(FuProjectGroup::getCreateTime, params, "beginCreateTime", "endCreateTime")
-            .orderByDesc(FuProjectGroup::getCreateTime)
+            .orderByAsc(FuProjectGroup::getOrderNum, FuProjectGroup::getId)
             .build();
     }
 
@@ -110,6 +112,8 @@ public class FuProjectGroupServiceImpl implements IFuProjectGroupService {
      * 保存前的数据校验
      */
     private void validEntityBeforeSave(FuProjectGroup entity) {
+        Long projectId = entity.getProjectId() != null ? entity.getProjectId() : projectGroupMapper.selectById(entity.getId()).getProjectId();
+        planGuard.check(projectId, null);
     }
 
     /**

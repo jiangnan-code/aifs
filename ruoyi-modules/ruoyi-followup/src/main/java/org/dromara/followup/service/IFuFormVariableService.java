@@ -3,6 +3,7 @@ package org.dromara.followup.service;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.followup.domain.bo.FuFormVariableBo;
+import org.dromara.followup.domain.vo.FuFormVariableImportVo;
 import org.dromara.followup.domain.vo.FuFormVariableVo;
 
 import java.util.Collection;
@@ -64,4 +65,18 @@ public interface IFuFormVariableService {
      * @return 是否删除成功
      */
     Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
+
+    /**
+     * Excel 导入表单变量明细（追加，变量编码重复则报错）
+     *
+     * @param formId 表单ID
+     * @param list   导入数据
+     * @return 导入数量
+     */
+    int importVariables(Long formId, List<FuFormVariableImportVo> list);
+
+    /**
+     * 查询表单全部变量（按分组、排序）
+     */
+    List<FuFormVariableVo> listByForm(Long formId);
 }

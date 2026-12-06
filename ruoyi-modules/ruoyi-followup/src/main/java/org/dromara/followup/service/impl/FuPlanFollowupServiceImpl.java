@@ -12,6 +12,7 @@ import org.dromara.followup.domain.bo.FuPlanFollowupBo;
 import org.dromara.followup.domain.vo.FuPlanFollowupVo;
 import org.dromara.followup.mapper.FuPlanFollowupMapper;
 import org.dromara.followup.service.IFuPlanFollowupService;
+import org.dromara.followup.support.PlanGuard;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -28,6 +29,7 @@ import java.util.Map;
 public class FuPlanFollowupServiceImpl implements IFuPlanFollowupService {
 
     private final FuPlanFollowupMapper planFollowupMapper;
+    private final PlanGuard planGuard;
 
     /**
      * 查询随访方案
@@ -88,6 +90,9 @@ public class FuPlanFollowupServiceImpl implements IFuPlanFollowupService {
     @Override
     public Boolean insertByBo(FuPlanFollowupBo bo) {
         FuPlanFollowup add = MapstructUtils.convert(bo, FuPlanFollowup.class);
+        if (add.getStatus() == null) {
+            add.setStatus(org.dromara.followup.constant.FollowupConstants.ENABLE);
+        }
         validEntityBeforeSave(add);
         boolean flag = planFollowupMapper.insert(add) > 0;
         if (flag) {
@@ -113,6 +118,16 @@ public class FuPlanFollowupServiceImpl implements IFuPlanFollowupService {
      * 保存前的数据校验
      */
     private void validEntityBeforeSave(FuPlanFollowup entity) {
+        if (entity.getId() != null && entity.getGroupId() == null) {
+            FuPlanFollowup db = planFollowupMapper.selectById(entity.getId());
+            entity.setProjectId(db.getProjectId());
+            entity.setGroupId(db.getGroupId());
+        }
+        planGuard.check(entity.getProjectId(), entity.getGroupId());
+        if (org.dromara.followup.constant.FollowupConstants.FOLLOWUP_PERIODIC.equals(entity.getFollowupType())
+            && (entity.getPeriodDays() == null || entity.getPeriodDays() <= 0)) {
+            throw new org.dromara.common.core.exception.ServiceException("周期随访必须设置大于0的周期间隔天数");
+        }
     }
 
     /**

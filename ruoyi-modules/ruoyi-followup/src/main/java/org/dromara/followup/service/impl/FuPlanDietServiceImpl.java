@@ -12,6 +12,7 @@ import org.dromara.followup.domain.bo.FuPlanDietBo;
 import org.dromara.followup.domain.vo.FuPlanDietVo;
 import org.dromara.followup.mapper.FuPlanDietMapper;
 import org.dromara.followup.service.IFuPlanDietService;
+import org.dromara.followup.support.PlanGuard;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -28,6 +29,7 @@ import java.util.Map;
 public class FuPlanDietServiceImpl implements IFuPlanDietService {
 
     private final FuPlanDietMapper planDietMapper;
+    private final PlanGuard planGuard;
 
     /**
      * 查询饮食方案
@@ -87,6 +89,9 @@ public class FuPlanDietServiceImpl implements IFuPlanDietService {
     @Override
     public Boolean insertByBo(FuPlanDietBo bo) {
         FuPlanDiet add = MapstructUtils.convert(bo, FuPlanDiet.class);
+        if (add.getStatus() == null) {
+            add.setStatus(org.dromara.followup.constant.FollowupConstants.ENABLE);
+        }
         validEntityBeforeSave(add);
         boolean flag = planDietMapper.insert(add) > 0;
         if (flag) {
@@ -112,6 +117,12 @@ public class FuPlanDietServiceImpl implements IFuPlanDietService {
      * 保存前的数据校验
      */
     private void validEntityBeforeSave(FuPlanDiet entity) {
+        if (entity.getId() != null && entity.getGroupId() == null) {
+            FuPlanDiet db = planDietMapper.selectById(entity.getId());
+            entity.setProjectId(db.getProjectId());
+            entity.setGroupId(db.getGroupId());
+        }
+        planGuard.check(entity.getProjectId(), entity.getGroupId());
     }
 
     /**

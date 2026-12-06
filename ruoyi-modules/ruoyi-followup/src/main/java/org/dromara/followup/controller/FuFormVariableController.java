@@ -16,7 +16,11 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.followup.domain.bo.FuFormVariableBo;
+import org.dromara.followup.domain.vo.FuFormVariableImportVo;
 import org.dromara.followup.domain.vo.FuFormVariableVo;
+import org.dromara.common.excel.core.ExcelResult;
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
 import org.dromara.followup.service.IFuFormVariableService;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -99,5 +103,40 @@ public class FuFormVariableController extends BaseController {
     @DeleteMapping("/{ids}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable("ids") Long[] ids) {
         return toAjax(formVariableService.deleteWithValidByIds(List.of(ids), true));
+    }
+
+    /**
+     * 导入表单变量明细（Excel）
+     *
+     * @param formId 表单ID
+     * @param file   导入文件
+     */
+    @SaCheckPermission("followup:formVariable:import")
+    @Log(title = "表单变量", businessType = BusinessType.IMPORT)
+    @PostMapping(value = "/importData", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public R<Integer> importData(@RequestParam("formId") Long formId, @RequestPart("file") MultipartFile file) throws Exception {
+        ExcelResult<FuFormVariableImportVo> result = ExcelBuilder.read(file.getInputStream(), FuFormVariableImportVo.class)
+            .validate(true)
+            .doRead();
+        return R.ok(result.getAnalysis(), formVariableService.importVariables(formId, result.getList()));
+    }
+
+    /**
+     * 下载变量明细导入模板
+     */
+    @PostMapping("/importTemplate")
+    public void importTemplate(HttpServletResponse response) {
+        ExcelBuilder.of(new java.util.ArrayList<>(), FuFormVariableImportVo.class).sheetName("表单变量").toResponse(response);
+    }
+
+    /**
+     * 查询表单全部变量
+     *
+     * @param formId 表单ID
+     */
+    @SaCheckPermission("followup:formVariable:list")
+    @GetMapping("/all/{formId}")
+    public R<List<FuFormVariableVo>> all(@PathVariable("formId") Long formId) {
+        return R.ok(formVariableService.listByForm(formId));
     }
 }

@@ -1,6 +1,8 @@
 package org.dromara.followup.service;
 
 import org.dromara.common.core.domain.PageResult;
+import org.dromara.followup.domain.dto.BatchSelectBo;
+import org.dromara.followup.domain.dto.CandidateVo;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.followup.domain.bo.FuProjectMemberBo;
 import org.dromara.followup.domain.vo.FuProjectMemberVo;
@@ -64,4 +66,22 @@ public interface IFuProjectMemberService {
      * @return 是否删除成功
      */
     Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
+
+    /**
+     * 批量添加项目人员：企业人员从项目所属合作企业的单位人员中选择，医生从医生账号中选择，已选择过的自动跳过
+     *
+     * @param bo 批量选择请求（type：1企业人员 2医生）
+     * @return 实际新增数量
+     */
+    int batchAdd(BatchSelectBo bo);
+
+    /**
+     * 查询批量添加候选人员（已选择过的标记 selected=true）
+     *
+     * @param projectId 项目ID
+     * @param type      1企业人员 2医生
+     * @param keyword   姓名关键字
+     * @return 候选列表
+     */
+    List<CandidateVo> candidates(Long projectId, String type, String keyword);
 }

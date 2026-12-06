@@ -12,6 +12,7 @@ import org.dromara.followup.domain.bo.FuPlanExerciseBo;
 import org.dromara.followup.domain.vo.FuPlanExerciseVo;
 import org.dromara.followup.mapper.FuPlanExerciseMapper;
 import org.dromara.followup.service.IFuPlanExerciseService;
+import org.dromara.followup.support.PlanGuard;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -28,6 +29,7 @@ import java.util.Map;
 public class FuPlanExerciseServiceImpl implements IFuPlanExerciseService {
 
     private final FuPlanExerciseMapper planExerciseMapper;
+    private final PlanGuard planGuard;
 
     /**
      * 查询运动方案
@@ -86,6 +88,9 @@ public class FuPlanExerciseServiceImpl implements IFuPlanExerciseService {
     @Override
     public Boolean insertByBo(FuPlanExerciseBo bo) {
         FuPlanExercise add = MapstructUtils.convert(bo, FuPlanExercise.class);
+        if (add.getStatus() == null) {
+            add.setStatus(org.dromara.followup.constant.FollowupConstants.ENABLE);
+        }
         validEntityBeforeSave(add);
         boolean flag = planExerciseMapper.insert(add) > 0;
         if (flag) {
@@ -111,6 +116,12 @@ public class FuPlanExerciseServiceImpl implements IFuPlanExerciseService {
      * 保存前的数据校验
      */
     private void validEntityBeforeSave(FuPlanExercise entity) {
+        if (entity.getId() != null && entity.getGroupId() == null) {
+            FuPlanExercise db = planExerciseMapper.selectById(entity.getId());
+            entity.setProjectId(db.getProjectId());
+            entity.setGroupId(db.getGroupId());
+        }
+        planGuard.check(entity.getProjectId(), entity.getGroupId());
     }
 
     /**

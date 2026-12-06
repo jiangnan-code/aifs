@@ -16,6 +16,8 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.followup.domain.bo.FuProjectMemberBo;
+import org.dromara.followup.domain.dto.BatchSelectBo;
+import org.dromara.followup.domain.dto.CandidateVo;
 import org.dromara.followup.domain.vo.FuProjectMemberVo;
 import org.dromara.followup.service.IFuProjectMemberService;
 import org.springframework.validation.annotation.Validated;
@@ -99,5 +101,30 @@ public class FuProjectMemberController extends BaseController {
     @DeleteMapping("/{ids}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable("ids") Long[] ids) {
         return toAjax(projectMemberService.deleteWithValidByIds(List.of(ids), true));
+    }
+
+    /**
+     * 批量添加项目人员/医生（已选择过的自动跳过）
+     */
+    @SaCheckPermission("followup:projectMember:add")
+    @Log(title = "项目人员", businessType = BusinessType.INSERT)
+    @RepeatSubmit()
+    @PostMapping("/batch")
+    public R<Integer> batchAdd(@Validated @RequestBody BatchSelectBo bo) {
+        return R.ok(projectMemberService.batchAdd(bo));
+    }
+
+    /**
+     * 查询批量添加候选人员
+     *
+     * @param projectId 项目ID
+     * @param type      1企业人员 2医生
+     * @param keyword   姓名关键字
+     */
+    @SaCheckPermission("followup:projectMember:add")
+    @GetMapping("/candidates")
+    public R<List<CandidateVo>> candidates(@RequestParam Long projectId, @RequestParam String type,
+                                           @RequestParam(required = false) String keyword) {
+        return R.ok(projectMemberService.candidates(projectId, type, keyword));
     }
 }

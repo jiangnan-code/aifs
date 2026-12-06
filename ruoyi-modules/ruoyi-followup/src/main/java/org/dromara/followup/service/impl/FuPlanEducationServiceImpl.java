@@ -12,6 +12,7 @@ import org.dromara.followup.domain.bo.FuPlanEducationBo;
 import org.dromara.followup.domain.vo.FuPlanEducationVo;
 import org.dromara.followup.mapper.FuPlanEducationMapper;
 import org.dromara.followup.service.IFuPlanEducationService;
+import org.dromara.followup.support.PlanGuard;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -28,6 +29,7 @@ import java.util.Map;
 public class FuPlanEducationServiceImpl implements IFuPlanEducationService {
 
     private final FuPlanEducationMapper planEducationMapper;
+    private final PlanGuard planGuard;
 
     /**
      * 查询宣教方案
@@ -87,6 +89,9 @@ public class FuPlanEducationServiceImpl implements IFuPlanEducationService {
     @Override
     public Boolean insertByBo(FuPlanEducationBo bo) {
         FuPlanEducation add = MapstructUtils.convert(bo, FuPlanEducation.class);
+        if (add.getStatus() == null) {
+            add.setStatus(org.dromara.followup.constant.FollowupConstants.ENABLE);
+        }
         validEntityBeforeSave(add);
         boolean flag = planEducationMapper.insert(add) > 0;
         if (flag) {
@@ -112,6 +117,12 @@ public class FuPlanEducationServiceImpl implements IFuPlanEducationService {
      * 保存前的数据校验
      */
     private void validEntityBeforeSave(FuPlanEducation entity) {
+        if (entity.getId() != null && entity.getGroupId() == null) {
+            FuPlanEducation db = planEducationMapper.selectById(entity.getId());
+            entity.setProjectId(db.getProjectId());
+            entity.setGroupId(db.getGroupId());
+        }
+        planGuard.check(entity.getProjectId(), entity.getGroupId());
     }
 
     /**

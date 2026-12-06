@@ -12,6 +12,7 @@ import org.dromara.followup.domain.bo.FuPlanDrugBo;
 import org.dromara.followup.domain.vo.FuPlanDrugVo;
 import org.dromara.followup.mapper.FuPlanDrugMapper;
 import org.dromara.followup.service.IFuPlanDrugService;
+import org.dromara.followup.support.PlanGuard;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -28,6 +29,7 @@ import java.util.Map;
 public class FuPlanDrugServiceImpl implements IFuPlanDrugService {
 
     private final FuPlanDrugMapper planDrugMapper;
+    private final PlanGuard planGuard;
 
     /**
      * 查询用药方案
@@ -86,6 +88,9 @@ public class FuPlanDrugServiceImpl implements IFuPlanDrugService {
     @Override
     public Boolean insertByBo(FuPlanDrugBo bo) {
         FuPlanDrug add = MapstructUtils.convert(bo, FuPlanDrug.class);
+        if (add.getStatus() == null) {
+            add.setStatus(org.dromara.followup.constant.FollowupConstants.ENABLE);
+        }
         validEntityBeforeSave(add);
         boolean flag = planDrugMapper.insert(add) > 0;
         if (flag) {
@@ -111,6 +116,12 @@ public class FuPlanDrugServiceImpl implements IFuPlanDrugService {
      * 保存前的数据校验
      */
     private void validEntityBeforeSave(FuPlanDrug entity) {
+        if (entity.getId() != null && entity.getGroupId() == null) {
+            FuPlanDrug db = planDrugMapper.selectById(entity.getId());
+            entity.setProjectId(db.getProjectId());
+            entity.setGroupId(db.getGroupId());
+        }
+        planGuard.check(entity.getProjectId(), entity.getGroupId());
     }
 
     /**

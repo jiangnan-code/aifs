@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.utils.MapstructUtils;
+import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.mybatis.core.query.QueryBuilder;
 import org.dromara.followup.domain.FuProjectMember;
@@ -12,7 +13,23 @@ import org.dromara.followup.domain.bo.FuProjectMemberBo;
 import org.dromara.followup.domain.vo.FuProjectMemberVo;
 import org.dromara.followup.mapper.FuProjectMemberMapper;
 import org.dromara.followup.service.IFuProjectMemberService;
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.core.utils.StreamUtils;
+import org.dromara.followup.constant.FollowupConstants;
+import org.dromara.followup.domain.FuCompanyUser;
+import org.dromara.followup.domain.FuDoctor;
+import org.dromara.followup.domain.FuProject;
+import org.dromara.followup.domain.dto.BatchSelectBo;
+import org.dromara.followup.domain.dto.CandidateVo;
+import org.dromara.followup.mapper.FuCompanyUserMapper;
+import org.dromara.followup.mapper.FuDoctorMapper;
+import org.dromara.followup.mapper.FuProjectMapper;
+import org.dromara.followup.service.IFuProjectService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.Set;
 
 import java.util.Collection;
 import java.util.List;
@@ -28,6 +45,10 @@ import java.util.Map;
 public class FuProjectMemberServiceImpl implements IFuProjectMemberService {
 
     private final FuProjectMemberMapper projectMemberMapper;
+    private final FuProjectMapper projectMapper;
+    private final FuCompanyUserMapper companyUserMapper;
+    private final FuDoctorMapper doctorMapper;
+    private final IFuProjectService projectService;
 
     /**
      * 查询项目人员
@@ -113,6 +134,16 @@ public class FuProjectMemberServiceImpl implements IFuProjectMemberService {
      * 保存前的数据校验
      */
     private void validEntityBeforeSave(FuProjectMember entity) {
+        projectService.checkWritable(entity.getProjectId());
+        boolean exist = projectMemberMapper.exists(QueryBuilder.lambda(FuProjectMember.class)
+            .eq(FuProjectMember::getProjectId, entity.getProjectId())
+            .eq(FuProjectMember::getMemberType, entity.getMemberType())
+            .eq(FuProjectMember::getUserId, entity.getUserId())
+            .ne(entity.getId() != null, FuProjectMember::getId, entity.getId())
+            .build());
+        if (exist) {
+            throw new ServiceException("该人员已在项目中");
+        }
     }
 
     /**
@@ -125,5 +156,77 @@ public class FuProjectMemberServiceImpl implements IFuProjectMemberService {
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
         return projectMemberMapper.deleteByIds(ids) > 0;
+    }
+
+    /**
+     * 查询项目下某类人员已选择的ID集合
+     */
+    private Set<Long> selectedIds(Long projectId, String type) {
+        List<FuProjectMember> list = projectMemberMapper.selectList(QueryBuilder.lambda(FuProjectMember.class)
+            .select(FuProjectMember::getUserId)
+            .eq(FuProjectMember::getProjectId, projectId)
+            .eq(FuProjectMember::getMemberType, type)
+            .build());
+        return StreamUtils.toSet(list, FuProjectMember::getUserId);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int batchAdd(BatchSelectBo bo) {
+        projectService.checkWritable(bo.getProjectId());
+        Set<Long> selected = selectedIds(bo.getProjectId(), bo.getType());
+        Map<Long, String> names = new java.util.HashMap<>();
+        for (CandidateVo c : candidates(bo.getProjectId(), bo.getType(), null)) {
+            names.put(c.getId(), c.getName());
+        }
+        List<FuProjectMember> adds = new ArrayList<>();
+        for (Long id : bo.getIds()) {
+            if (selected.contains(id)) {
+                continue;
+            }
+            if (!names.containsKey(id)) {
+                throw new ServiceException("所选人员不在可选范围内");
+            }
+            FuProjectMember m = new FuProjectMember();
+            m.setProjectId(bo.getProjectId());
+            m.setMemberType(bo.getType());
+            m.setUserId(id);
+            m.setMemberName(names.get(id));
+            m.setJoinStatus(FollowupConstants.NO);
+            adds.add(m);
+            selected.add(id);
+        }
+        if (!adds.isEmpty()) {
+            projectMemberMapper.insertBatch(adds);
+        }
+        return adds.size();
+    }
+
+    @Override
+    public List<CandidateVo> candidates(Long projectId, String type, String keyword) {
+        FuProject project = projectMapper.selectById(projectId);
+        if (project == null) {
+            throw new ServiceException("项目不存在");
+        }
+        Set<Long> selected = selectedIds(projectId, type);
+        if (FollowupConstants.MEMBER_COMPANY.equals(type)) {
+            // 企业人员：项目所属合作企业下的单位人员（ID 为单位人员ID）
+            List<FuCompanyUser> users = companyUserMapper.selectList(QueryBuilder.lambda(FuCompanyUser.class)
+                .eq(FuCompanyUser::getCompanyId, project.getCompanyId())
+                .likeIfText(FuCompanyUser::getName, keyword)
+                .build());
+            return StreamUtils.toList(users, u -> new CandidateVo(u.getId(), u.getName(), u.getPhone(), selected.contains(u.getId())));
+        }
+        if (FollowupConstants.MEMBER_DOCTOR.equals(type)) {
+            // 医生：账号信息中的医生（ID 为医生的系统用户ID）
+            List<FuDoctor> doctors = doctorMapper.selectList(QueryBuilder.lambda(FuDoctor.class)
+                .eq(FuDoctor::getStatus, FollowupConstants.ENABLE)
+                .isNotNull(FuDoctor::getUserId)
+                .likeIfText(FuDoctor::getName, keyword)
+                .build());
+            return StreamUtils.toList(doctors, d -> new CandidateVo(d.getUserId(), d.getName(),
+                StringUtils.join(new String[]{d.getHospital(), d.getDept()}, " "), selected.contains(d.getUserId())));
+        }
+        throw new ServiceException("人员类型不正确");
     }
 }
