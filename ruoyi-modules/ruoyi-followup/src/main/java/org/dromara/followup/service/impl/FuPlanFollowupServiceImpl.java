@@ -1,0 +1,129 @@
+package org.dromara.followup.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import lombok.RequiredArgsConstructor;
+import org.dromara.common.core.domain.PageResult;
+import org.dromara.common.core.utils.MapstructUtils;
+import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.common.mybatis.core.query.QueryBuilder;
+import org.dromara.followup.domain.FuPlanFollowup;
+import org.dromara.followup.domain.bo.FuPlanFollowupBo;
+import org.dromara.followup.domain.vo.FuPlanFollowupVo;
+import org.dromara.followup.mapper.FuPlanFollowupMapper;
+import org.dromara.followup.service.IFuPlanFollowupService;
+import org.springframework.stereotype.Service;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 随访方案Service业务层处理
+ *
+ * @author followup
+ */
+@RequiredArgsConstructor
+@Service
+public class FuPlanFollowupServiceImpl implements IFuPlanFollowupService {
+
+    private final FuPlanFollowupMapper planFollowupMapper;
+
+    /**
+     * 查询随访方案
+     *
+     * @param id 主键
+     * @return 随访方案
+     */
+    @Override
+    public FuPlanFollowupVo queryById(Long id) {
+        return planFollowupMapper.selectVoById(id);
+    }
+
+    /**
+     * 分页查询随访方案列表
+     *
+     * @param bo        查询条件
+     * @param pageQuery 分页参数
+     * @return 随访方案分页列表
+     */
+    @Override
+    public PageResult<FuPlanFollowupVo> queryPageList(FuPlanFollowupBo bo, PageQuery pageQuery) {
+        LambdaQueryWrapper<FuPlanFollowup> lqw = buildQueryWrapper(bo);
+        Page<FuPlanFollowupVo> result = planFollowupMapper.selectVoPage(pageQuery.build(), lqw);
+        return PageResult.build(result.getRecords(), result.getTotal());
+    }
+
+    /**
+     * 查询符合条件的随访方案列表
+     *
+     * @param bo 查询条件
+     * @return 随访方案列表
+     */
+    @Override
+    public List<FuPlanFollowupVo> queryList(FuPlanFollowupBo bo) {
+        return planFollowupMapper.selectVoList(buildQueryWrapper(bo));
+    }
+
+    private LambdaQueryWrapper<FuPlanFollowup> buildQueryWrapper(FuPlanFollowupBo bo) {
+        Map<String, Object> params = bo.getParams();
+        return QueryBuilder.lambda(FuPlanFollowup.class)
+            .eqIfPresent(FuPlanFollowup::getProjectId, bo.getProjectId())
+            .eqIfPresent(FuPlanFollowup::getGroupId, bo.getGroupId())
+            .likeIfText(FuPlanFollowup::getPlanName, bo.getPlanName())
+            .eqIfText(FuPlanFollowup::getFollowupType, bo.getFollowupType())
+            .eqIfText(FuPlanFollowup::getFollowupMode, bo.getFollowupMode())
+            .eqIfText(FuPlanFollowup::getStatus, bo.getStatus())
+            .betweenParams(FuPlanFollowup::getCreateTime, params, "beginCreateTime", "endCreateTime")
+            .orderByDesc(FuPlanFollowup::getCreateTime)
+            .build();
+    }
+
+    /**
+     * 新增随访方案
+     *
+     * @param bo 随访方案
+     * @return 是否新增成功
+     */
+    @Override
+    public Boolean insertByBo(FuPlanFollowupBo bo) {
+        FuPlanFollowup add = MapstructUtils.convert(bo, FuPlanFollowup.class);
+        validEntityBeforeSave(add);
+        boolean flag = planFollowupMapper.insert(add) > 0;
+        if (flag) {
+            bo.setId(add.getId());
+        }
+        return flag;
+    }
+
+    /**
+     * 修改随访方案
+     *
+     * @param bo 随访方案
+     * @return 是否修改成功
+     */
+    @Override
+    public Boolean updateByBo(FuPlanFollowupBo bo) {
+        FuPlanFollowup update = MapstructUtils.convert(bo, FuPlanFollowup.class);
+        validEntityBeforeSave(update);
+        return planFollowupMapper.updateById(update) > 0;
+    }
+
+    /**
+     * 保存前的数据校验
+     */
+    private void validEntityBeforeSave(FuPlanFollowup entity) {
+    }
+
+    /**
+     * 校验并批量删除随访方案信息
+     *
+     * @param ids     待删除的主键集合
+     * @param isValid 是否进行有效性校验
+     * @return 是否删除成功
+     */
+    @Override
+    public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
+        return planFollowupMapper.deleteByIds(ids) > 0;
+    }
+}

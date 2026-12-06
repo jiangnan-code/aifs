@@ -445,6 +445,13 @@
                 <version>${revision}</version>
             </dependency>
 
+            <!-- 随访业务模块 -->
+            <dependency>
+                <groupId>org.dromara</groupId>
+                <artifactId>ruoyi-followup</artifactId>
+                <version>${revision}</version>
+            </dependency>
+
             <!-- demo模块 -->
             <dependency>
                 <groupId>org.dromara</groupId>
