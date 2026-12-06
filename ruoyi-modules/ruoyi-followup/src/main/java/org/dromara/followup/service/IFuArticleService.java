@@ -7,6 +7,7 @@ import org.dromara.followup.domain.vo.FuArticleVo;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 文章Service接口
@@ -64,4 +65,29 @@ public interface IFuArticleService {
      * @return 是否删除成功
      */
     Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
+
+    /**
+     * 提交审核：草稿/驳回 -> 待审核
+     */
+    void submit(Long id);
+
+    /**
+     * 审核：待审核 -> 正式/驳回（不能审核自己的文章）
+     */
+    void audit(Long id, boolean pass, String remark);
+
+    /**
+     * 按状态统计数量（草稿/待审核/正式/驳回）
+     */
+    Map<String, Long> statusCount();
+
+    /**
+     * 正式文章列表（患者端），按病种标签匹配，标签为空显示全部
+     */
+    List<FuArticleVo> formalArticles(String diseaseTags, String keyword, int limit);
+
+    /**
+     * 正式文章详情（患者端）
+     */
+    FuArticleVo formalDetail(Long id);
 }

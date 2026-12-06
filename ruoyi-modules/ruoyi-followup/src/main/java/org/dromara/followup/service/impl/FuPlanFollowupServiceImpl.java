@@ -30,6 +30,7 @@ public class FuPlanFollowupServiceImpl implements IFuPlanFollowupService {
 
     private final FuPlanFollowupMapper planFollowupMapper;
     private final PlanGuard planGuard;
+    private final org.dromara.followup.engine.ConditionEvaluator conditionEvaluator;
 
     /**
      * 查询随访方案
@@ -124,6 +125,12 @@ public class FuPlanFollowupServiceImpl implements IFuPlanFollowupService {
             entity.setGroupId(db.getGroupId());
         }
         planGuard.check(entity.getProjectId(), entity.getGroupId());
+        for (String c : new String[]{entity.getPreCondition(), entity.getEffectCondition()}) {
+            String err = conditionEvaluator.validate(c);
+            if (err != null) {
+                throw new org.dromara.common.core.exception.ServiceException("条件表达式错误：" + err);
+            }
+        }
         if (org.dromara.followup.constant.FollowupConstants.FOLLOWUP_PERIODIC.equals(entity.getFollowupType())
             && (entity.getPeriodDays() == null || entity.getPeriodDays() <= 0)) {
             throw new org.dromara.common.core.exception.ServiceException("周期随访必须设置大于0的周期间隔天数");

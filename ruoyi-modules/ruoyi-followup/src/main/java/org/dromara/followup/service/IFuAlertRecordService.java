@@ -64,4 +64,13 @@ public interface IFuAlertRecordService {
      * @return 是否删除成功
      */
     Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
+
+    /**
+     * 处理预警
+     *
+     * @param id           预警ID
+     * @param handleStatus 1已处理 2忽略
+     * @param note         处理意见
+     */
+    void handle(Long id, String handleStatus, String note);
 }

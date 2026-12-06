@@ -22,6 +22,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 文章
@@ -99,5 +100,36 @@ public class FuArticleController extends BaseController {
     @DeleteMapping("/{ids}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable("ids") Long[] ids) {
         return toAjax(articleService.deleteWithValidByIds(List.of(ids), true));
+    }
+
+    /**
+     * 提交审核
+     */
+    @SaCheckPermission("followup:article:edit")
+    @Log(title = "文章提交审核", businessType = BusinessType.UPDATE)
+    @PutMapping("/submit/{id}")
+    public R<Void> submit(@PathVariable("id") Long id) {
+        articleService.submit(id);
+        return R.ok();
+    }
+
+    /**
+     * 审核文章，审核通过后成为正式文章并推送给患者
+     */
+    @SaCheckPermission("followup:article:audit")
+    @Log(title = "文章审核", businessType = BusinessType.UPDATE)
+    @PutMapping("/audit/{id}")
+    public R<Void> audit(@PathVariable("id") Long id, @RequestParam boolean pass, @RequestParam(required = false) String remark) {
+        articleService.audit(id, pass, remark);
+        return R.ok();
+    }
+
+    /**
+     * 按状态统计数量
+     */
+    @SaCheckPermission("followup:article:list")
+    @GetMapping("/statusCount")
+    public R<Map<String, Long>> statusCount() {
+        return R.ok(articleService.statusCount());
     }
 }

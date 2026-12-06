@@ -100,4 +100,15 @@ public class FuAlertRecordController extends BaseController {
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable("ids") Long[] ids) {
         return toAjax(alertRecordService.deleteWithValidByIds(List.of(ids), true));
     }
+
+    /**
+     * 处理预警
+     */
+    @SaCheckPermission("followup:alertRecord:edit")
+    @Log(title = "预警处理", businessType = BusinessType.UPDATE)
+    @PutMapping("/handle/{id}")
+    public R<Void> handle(@PathVariable("id") Long id, @RequestParam String handleStatus, @RequestParam(required = false) String note) {
+        alertRecordService.handle(id, handleStatus, note);
+        return R.ok();
+    }
 }

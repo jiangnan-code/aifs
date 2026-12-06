@@ -25,4 +25,10 @@ public class XcxLoginBody extends LoginBody {
     @NotBlank(message = "{xcx.code.not.blank}")
     private String xcxCode;
 
+
+    /**
+     * 小程序账号类型（随访平台：doctor 医生端 / patient 患者端），默认 patient
+     */
+    private String accountType;
+
 }

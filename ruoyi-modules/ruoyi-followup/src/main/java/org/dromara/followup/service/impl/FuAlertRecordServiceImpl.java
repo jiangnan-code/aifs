@@ -12,7 +12,12 @@ import org.dromara.followup.domain.bo.FuAlertRecordBo;
 import org.dromara.followup.domain.vo.FuAlertRecordVo;
 import org.dromara.followup.mapper.FuAlertRecordMapper;
 import org.dromara.followup.service.IFuAlertRecordService;
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.satoken.utils.LoginHelper;
+import org.dromara.followup.support.FollowupContext;
 import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
 
 import java.util.Collection;
 import java.util.List;
@@ -28,6 +33,7 @@ import java.util.Map;
 public class FuAlertRecordServiceImpl implements IFuAlertRecordService {
 
     private final FuAlertRecordMapper alertRecordMapper;
+    private final FollowupContext context;
 
     /**
      * 查询预警记录
@@ -69,7 +75,7 @@ public class FuAlertRecordServiceImpl implements IFuAlertRecordService {
         Map<String, Object> params = bo.getParams();
         return QueryBuilder.lambda(FuAlertRecord.class)
             .eqIfPresent(FuAlertRecord::getPatientId, bo.getPatientId())
-            .eqIfPresent(FuAlertRecord::getDoctorId, bo.getDoctorId())
+            .eqIfPresent(FuAlertRecord::getDoctorId, context.doctorScope() != null ? context.doctorScope() : bo.getDoctorId())
             .eqIfPresent(FuAlertRecord::getRuleId, bo.getRuleId())
             .eqIfText(FuAlertRecord::getLevel, bo.getLevel())
             .eqIfText(FuAlertRecord::getHandleStatus, bo.getHandleStatus())
@@ -124,5 +130,21 @@ public class FuAlertRecordServiceImpl implements IFuAlertRecordService {
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
         return alertRecordMapper.deleteByIds(ids) > 0;
+    }
+
+    @Override
+    public void handle(Long id, String handleStatus, String note) {
+        FuAlertRecord alert = alertRecordMapper.selectById(id);
+        if (alert == null) {
+            throw new ServiceException("预警记录不存在");
+        }
+        context.checkPatientAccess(alert.getPatientId());
+        FuAlertRecord update = new FuAlertRecord();
+        update.setId(id);
+        update.setHandleStatus(handleStatus);
+        update.setHandleNote(note);
+        update.setHandlerId(LoginHelper.getUserId());
+        update.setHandleTime(LocalDateTime.now());
+        alertRecordMapper.updateById(update);
     }
 }

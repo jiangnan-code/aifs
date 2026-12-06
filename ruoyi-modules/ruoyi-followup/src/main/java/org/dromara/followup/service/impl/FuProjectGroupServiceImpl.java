@@ -30,6 +30,7 @@ public class FuProjectGroupServiceImpl implements IFuProjectGroupService {
 
     private final FuProjectGroupMapper projectGroupMapper;
     private final PlanGuard planGuard;
+    private final org.dromara.followup.engine.ConditionEvaluator conditionEvaluator;
 
     /**
      * 查询项目组别
@@ -114,6 +115,10 @@ public class FuProjectGroupServiceImpl implements IFuProjectGroupService {
     private void validEntityBeforeSave(FuProjectGroup entity) {
         Long projectId = entity.getProjectId() != null ? entity.getProjectId() : projectGroupMapper.selectById(entity.getId()).getProjectId();
         planGuard.check(projectId, null);
+        String err = conditionEvaluator.validate(entity.getAutoAssignRule());
+        if (err != null) {
+            throw new org.dromara.common.core.exception.ServiceException("自动分组规则错误：" + err);
+        }
     }
 
     /**

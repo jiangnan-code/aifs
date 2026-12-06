@@ -113,6 +113,9 @@ public class FuAlertRuleServiceImpl implements IFuAlertRuleService {
      * 保存前的数据校验
      */
     private void validEntityBeforeSave(FuAlertRule entity) {
+        if (entity.getOperator() != null && !java.util.Set.of("gt", "ge", "lt", "le", "eq", "ne", "contains").contains(entity.getOperator())) {
+            throw new org.dromara.common.core.exception.ServiceException("比较符只能是 gt/ge/lt/le/eq/ne/contains");
+        }
     }
 
     /**
