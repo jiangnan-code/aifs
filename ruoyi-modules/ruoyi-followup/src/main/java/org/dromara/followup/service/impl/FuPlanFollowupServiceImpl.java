@@ -13,6 +13,10 @@ import org.dromara.followup.domain.vo.FuPlanFollowupVo;
 import org.dromara.followup.mapper.FuPlanFollowupMapper;
 import org.dromara.followup.service.IFuPlanFollowupService;
 import org.dromara.followup.support.PlanGuard;
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.followup.constant.FollowupConstants;
+import org.dromara.followup.mapper.FuFollowupTaskMapper;
+import org.dromara.followup.domain.FuFollowupTask;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -29,6 +33,7 @@ import java.util.Map;
 public class FuPlanFollowupServiceImpl implements IFuPlanFollowupService {
 
     private final FuPlanFollowupMapper planFollowupMapper;
+    private final FuFollowupTaskMapper followupTaskRefMapper;
     private final PlanGuard planGuard;
     private final org.dromara.followup.engine.ConditionEvaluator conditionEvaluator;
 
@@ -146,6 +151,10 @@ public class FuPlanFollowupServiceImpl implements IFuPlanFollowupService {
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
+        if (isValid && followupTaskRefMapper.exists(QueryBuilder.lambda(FuFollowupTask.class)
+            .in(FuFollowupTask::getPlanFollowupId, ids).eq(FuFollowupTask::getStatus, FollowupConstants.TASK_PENDING).build())) {
+            throw new ServiceException("该随访方案存在待执行的患者随访任务，请先将方案设为失效");
+        }
         return planFollowupMapper.deleteByIds(ids) > 0;
     }
 }

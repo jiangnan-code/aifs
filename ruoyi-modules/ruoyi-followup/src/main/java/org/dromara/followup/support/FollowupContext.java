@@ -92,8 +92,17 @@ public class FollowupContext {
      */
     public String patientScopeSql() {
         Long doctorUserId = doctorScope();
-        return doctorUserId == null ? null
-            : "select patient_id from fu_patient_doctor where del_flag = '0' and bind_status = '0' and doctor_id = " + doctorUserId;
+        return doctorUserId == null ? null : patientScopeSql(doctorUserId);
+    }
+
+    /**
+     * 绑定患者ID子查询；doctorUserId 为空时返回全部已绑定患者。ID 为 Long 类型，拼接无注入风险
+     *
+     * @param doctorUserId 医生用户ID
+     */
+    public static String patientScopeSql(Long doctorUserId) {
+        String sql = "select patient_id from fu_patient_doctor where del_flag = '0' and bind_status = '0'";
+        return doctorUserId == null ? sql : sql + " and doctor_id = " + doctorUserId.longValue();
     }
 
     /**

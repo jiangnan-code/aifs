@@ -6,6 +6,7 @@ import org.dromara.followup.constant.FollowupConstants;
 import org.dromara.followup.domain.*;
 import org.dromara.followup.mapper.*;
 import org.dromara.followup.service.IFuStatsService;
+import org.dromara.followup.support.FollowupContext;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -35,8 +36,7 @@ public class FuStatsServiceImpl implements IFuStatsService {
     @Override
     public Map<String, Long> doctorDashboard(Long doctorUserId) {
         Map<String, Long> m = new LinkedHashMap<>();
-        String scope = "select patient_id from fu_patient_doctor where del_flag = '0' and bind_status = '0'"
-            + (doctorUserId == null ? "" : " and doctor_id = " + doctorUserId);
+        String scope = FollowupContext.patientScopeSql(doctorUserId);
         m.put("patientCount", patientMapper.selectCount(QueryBuilder.lambda(FuPatient.class).inSql(FuPatient::getId, scope).build()));
         m.put("monthNewCount", patientDoctorMapper.selectCount(QueryBuilder.lambda(FuPatientDoctor.class)
             .eqIfPresent(FuPatientDoctor::getDoctorId, doctorUserId)

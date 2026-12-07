@@ -107,6 +107,36 @@ public class ConditionEvaluator {
     }
 
     /**
+     * 以表单数据为变量求值表达式（表单显示条件、计算公式），数值型字符串转为 Double 参与运算
+     *
+     * @param expression SpEL 表达式，#变量编码 引用变量
+     * @param data       表单数据
+     * @return 求值结果，失败或变量缺失返回 null
+     */
+    public static Object evaluateForm(String expression, Map<String, Object> data) {
+        if (StringUtils.isBlank(expression)) {
+            return null;
+        }
+        try {
+            SimpleEvaluationContext context = SimpleEvaluationContext.forReadOnlyDataBinding().build();
+            data.forEach((k, v) -> context.setVariable(k, toOperand(v)));
+            return PARSER.parseExpression(expression).getValue(context);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static Object toOperand(Object v) {
+        if (v instanceof Number n) {
+            return n.doubleValue();
+        }
+        if (v instanceof String s && s.matches("-?\\d+(\\.\\d+)?")) {
+            return Double.valueOf(s);
+        }
+        return v;
+    }
+
+    /**
      * 校验条件表达式语法
      *
      * @param condition 条件

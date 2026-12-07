@@ -12,6 +12,12 @@ import org.dromara.followup.domain.bo.FuCompanyBo;
 import org.dromara.followup.domain.vo.FuCompanyVo;
 import org.dromara.followup.mapper.FuCompanyMapper;
 import org.dromara.followup.service.IFuCompanyService;
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.followup.constant.FollowupConstants;
+import org.dromara.followup.mapper.FuProjectMapper;
+import org.dromara.followup.mapper.FuCompanyUserMapper;
+import org.dromara.followup.domain.FuProject;
+import org.dromara.followup.domain.FuCompanyUser;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -28,6 +34,8 @@ import java.util.Map;
 public class FuCompanyServiceImpl implements IFuCompanyService {
 
     private final FuCompanyMapper companyMapper;
+    private final FuProjectMapper projectRefMapper;
+    private final FuCompanyUserMapper companyUserRefMapper;
 
     /**
      * 查询合作企业
@@ -120,6 +128,14 @@ public class FuCompanyServiceImpl implements IFuCompanyService {
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
+        if (isValid) {
+            if (projectRefMapper.exists(QueryBuilder.lambda(FuProject.class).in(FuProject::getCompanyId, ids).build())) {
+                throw new ServiceException("企业下存在随访项目，不能删除");
+            }
+            if (companyUserRefMapper.exists(QueryBuilder.lambda(FuCompanyUser.class).in(FuCompanyUser::getCompanyId, ids).build())) {
+                throw new ServiceException("企业下存在单位人员，请先删除人员");
+            }
+        }
         return companyMapper.deleteByIds(ids) > 0;
     }
 }

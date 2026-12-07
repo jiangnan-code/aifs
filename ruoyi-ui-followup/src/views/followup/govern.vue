@@ -15,7 +15,7 @@
         </el-form-item>
         <div class="hint">导入文件表头需包含【姓名】【手机号】列（可选：身份证号、性别、出生日期、填写日期），其余列表头为表单变量编码或名称，不存在的患者会自动建档；导出为一行一次填写记录的宽表。</div>
       </el-form>
-      <el-alert v-if="result" :title="`导入完成：成功 ${result.success} 条，新建患者 ${result.newPatient} 人，错误 ${(result.errors || []).length} 条`" :type="(result.errors || []).length ? 'warning' : 'success'" show-icon :closable="false" style="margin-top: 12px">
+      <el-alert v-if="result" :title="`导入完成：成功 ${result.success} 条，新建患者 ${result.newPatient} 人，重复跳过 ${result.skipped || 0} 条，错误 ${(result.errors || []).length} 条`" :type="(result.errors || []).length ? 'warning' : 'success'" show-icon :closable="false" style="margin-top: 12px">
         <div v-for="(e, i) in result.errors || []" :key="i">{{ e }}</div>
       </el-alert>
     </el-card>

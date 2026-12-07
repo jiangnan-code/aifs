@@ -15,6 +15,7 @@ import org.dromara.followup.domain.bo.FuProjectBo;
 import org.dromara.followup.domain.vo.FuProjectVo;
 import org.dromara.followup.mapper.FuProjectMapper;
 import org.dromara.followup.service.IFuProjectService;
+import org.dromara.followup.support.StatusCounts;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -149,12 +150,8 @@ public class FuProjectServiceImpl implements IFuProjectService {
 
     @Override
     public Map<String, Long> statusCount() {
-        Map<String, Long> result = new LinkedHashMap<>();
-        result.put("all", projectMapper.selectCount(null));
-        for (String s : List.of(FollowupConstants.PROJECT_INIT, FollowupConstants.PROJECT_PUBLISHED, FollowupConstants.PROJECT_CLOSED)) {
-            result.put(s, projectMapper.selectCount(QueryBuilder.lambda(FuProject.class).eq(FuProject::getStatus, s).build()));
-        }
-        return result;
+        return StatusCounts.count(projectMapper, QueryBuilder.lambda(FuProject.class), FuProject::getStatus,
+            List.of(FollowupConstants.PROJECT_INIT, FollowupConstants.PROJECT_PUBLISHED, FollowupConstants.PROJECT_CLOSED));
     }
 
     @Override

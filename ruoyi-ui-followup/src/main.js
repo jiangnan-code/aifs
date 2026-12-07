@@ -1,17 +1,25 @@
 import { createApp } from 'vue'
-import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
-import zhCn from 'element-plus/es/locale/lang/zh-cn'
-import * as Icons from '@element-plus/icons-vue'
+// 组件按需引入（vite.config.js 中 unplugin-vue-components），图标只注册实际用到的
+import {
+  ArrowDown, Bottom, Calendar, Check, Collection, CopyDocument, DataAnalysis, Delete, Document, Download, Edit, Files,
+  FirstAidKit, Key, List, Lock, Notebook, OfficeBuilding, Odometer, Plus, Promotion, Refresh, Search, Share, SwitchButton,
+  Top, Upload, User, UserFilled, View, Warning
+} from '@element-plus/icons-vue'
 import App from './App.vue'
 import router from './router'
 import { hasPermi } from './store'
 
+const icons = {
+  ArrowDown, Bottom, Calendar, Check, Collection, CopyDocument, DataAnalysis, Delete, Document, Download, Edit, Files,
+  FirstAidKit, Key, List, Lock, Notebook, OfficeBuilding, Odometer, Plus, Promotion, Refresh, Search, Share, SwitchButton,
+  Top, Upload, User, UserFilled, View, Warning
+}
 const app = createApp(App)
-Object.entries(Icons).forEach(([k, c]) => app.component(k, c))
+Object.entries(icons).forEach(([k, c]) => app.component(k, c))
 app.directive('hasPermi', {
   mounted(el, binding) {
     if (!hasPermi(binding.value)) el.parentNode && el.parentNode.removeChild(el)
   }
 })
-app.use(ElementPlus, { locale: zhCn }).use(router).mount('#app')
+app.use(router).mount('#app')

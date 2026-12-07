@@ -13,6 +13,20 @@ import org.dromara.followup.domain.vo.FuProjectGroupVo;
 import org.dromara.followup.mapper.FuProjectGroupMapper;
 import org.dromara.followup.service.IFuProjectGroupService;
 import org.dromara.followup.support.PlanGuard;
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.followup.constant.FollowupConstants;
+import org.dromara.followup.mapper.FuPatientPlanMapper;
+import org.dromara.followup.mapper.FuPlanFollowupMapper;
+import org.dromara.followup.mapper.FuPlanEducationMapper;
+import org.dromara.followup.mapper.FuPlanDrugMapper;
+import org.dromara.followup.mapper.FuPlanExerciseMapper;
+import org.dromara.followup.mapper.FuPlanDietMapper;
+import org.dromara.followup.domain.FuPatientPlan;
+import org.dromara.followup.domain.FuPlanFollowup;
+import org.dromara.followup.domain.FuPlanEducation;
+import org.dromara.followup.domain.FuPlanDrug;
+import org.dromara.followup.domain.FuPlanExercise;
+import org.dromara.followup.domain.FuPlanDiet;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -29,6 +43,12 @@ import java.util.Map;
 public class FuProjectGroupServiceImpl implements IFuProjectGroupService {
 
     private final FuProjectGroupMapper projectGroupMapper;
+    private final FuPatientPlanMapper patientPlanRefMapper;
+    private final FuPlanFollowupMapper planFollowupRefMapper;
+    private final FuPlanEducationMapper planEducationRefMapper;
+    private final FuPlanDrugMapper planDrugRefMapper;
+    private final FuPlanExerciseMapper planExerciseRefMapper;
+    private final FuPlanDietMapper planDietRefMapper;
     private final PlanGuard planGuard;
     private final org.dromara.followup.engine.ConditionEvaluator conditionEvaluator;
 
@@ -130,6 +150,19 @@ public class FuProjectGroupServiceImpl implements IFuProjectGroupService {
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
+        if (isValid) {
+            if (patientPlanRefMapper.exists(QueryBuilder.lambda(FuPatientPlan.class).in(FuPatientPlan::getGroupId, ids)
+                .eq(FuPatientPlan::getStatus, FollowupConstants.PLAN_ACTIVE).build())) {
+                throw new ServiceException("组别下有进行中的患者健康方案，不能删除，请先为患者切换方案");
+            }
+            if (planFollowupRefMapper.exists(QueryBuilder.lambda(FuPlanFollowup.class).in(FuPlanFollowup::getGroupId, ids).build())
+                || planEducationRefMapper.exists(QueryBuilder.lambda(FuPlanEducation.class).in(FuPlanEducation::getGroupId, ids).build())
+                || planDrugRefMapper.exists(QueryBuilder.lambda(FuPlanDrug.class).in(FuPlanDrug::getGroupId, ids).build())
+                || planExerciseRefMapper.exists(QueryBuilder.lambda(FuPlanExercise.class).in(FuPlanExercise::getGroupId, ids).build())
+                || planDietRefMapper.exists(QueryBuilder.lambda(FuPlanDiet.class).in(FuPlanDiet::getGroupId, ids).build())) {
+                throw new ServiceException("组别下已配置随访/宣教/用药/运动/饮食方案，请先删除方案");
+            }
+        }
         return projectGroupMapper.deleteByIds(ids) > 0;
     }
 }

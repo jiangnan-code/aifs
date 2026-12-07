@@ -20,6 +20,7 @@ import org.dromara.followup.domain.FuForm;
 import org.dromara.followup.domain.vo.FuFormVariableImportVo;
 import org.dromara.followup.mapper.FuFormMapper;
 import org.dromara.followup.service.IFuProjectService;
+import org.dromara.followup.engine.ConditionEvaluator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +44,7 @@ public class FuFormVariableServiceImpl implements IFuFormVariableService {
     private final FuFormVariableMapper formVariableMapper;
     private final FuFormMapper formMapper;
     private final IFuProjectService projectService;
+    private final ConditionEvaluator conditionEvaluator;
 
     /**
      * 支持的变量类型
@@ -138,6 +140,14 @@ public class FuFormVariableServiceImpl implements IFuFormVariableService {
         checkFormEditable(formId);
         if (entity.getVarType() != null && !VAR_TYPES.contains(entity.getVarType())) {
             throw new ServiceException("不支持的变量类型：" + entity.getVarType());
+        }
+        String err = conditionEvaluator.validate(entity.getShowIf());
+        if (err != null) {
+            throw new ServiceException("显示条件语法错误：" + err);
+        }
+        err = conditionEvaluator.validate(entity.getFormula());
+        if (err != null) {
+            throw new ServiceException("计算公式语法错误：" + err);
         }
         if (entity.getVarCode() != null) {
             boolean exist = formVariableMapper.exists(QueryBuilder.lambda(FuFormVariable.class)

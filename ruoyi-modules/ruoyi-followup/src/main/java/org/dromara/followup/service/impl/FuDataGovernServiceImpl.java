@@ -103,6 +103,7 @@ public class FuDataGovernServiceImpl implements IFuDataGovernService {
         }
         int success = 0;
         int newPatient = 0;
+        int skipped = 0;
         List<String> errors = new ArrayList<>();
         for (int r = 1; r < rows.size(); r++) {
             Map<Integer, String> row = rows.get(r);
@@ -142,6 +143,17 @@ public class FuDataGovernServiceImpl implements IFuDataGovernService {
                 newPatient++;
             }
             LocalDateTime fillTime = RecordValueWriter.parseDate(StringUtils.defaultString(cell(row, baseCols.get("填写日期"))));
+            String json = JsonUtils.toJsonString(data);
+            // 重复导入去重：同一患者、同一表单，填写时间相同（无填写时间时数据完全相同）视为重复
+            if (recordMapper.exists(QueryBuilder.lambda(FuFormRecord.class)
+                .eq(FuFormRecord::getFormId, formId)
+                .eq(FuFormRecord::getPatientId, patient.getId())
+                .eq(fillTime != null, FuFormRecord::getSubmitTime, fillTime)
+                .eq(fillTime == null, FuFormRecord::getData, json)
+                .build())) {
+                skipped++;
+                continue;
+            }
             FuFormRecord record = new FuFormRecord();
             record.setFormId(formId);
             record.setFormVersion(form.getVersion());
@@ -153,7 +165,7 @@ public class FuDataGovernServiceImpl implements IFuDataGovernService {
             record.setValid(FollowupConstants.YES);
             record.setSource(FollowupConstants.YES);
             record.setSubmitTime(fillTime == null ? LocalDateTime.now() : fillTime);
-            record.setData(JsonUtils.toJsonString(data));
+            record.setData(json);
             recordMapper.insert(record);
             recordValueWriter.write(record, variables, data);
             success++;
@@ -161,6 +173,7 @@ public class FuDataGovernServiceImpl implements IFuDataGovernService {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("success", success);
         result.put("newPatient", newPatient);
+        result.put("skipped", skipped);
         result.put("errors", errors);
         return result;
     }
@@ -178,13 +191,12 @@ public class FuDataGovernServiceImpl implements IFuDataGovernService {
         List<FuFormVariable> variables = variableMapper.selectList(QueryBuilder.lambda(FuFormVariable.class)
             .eq(FuFormVariable::getFormId, formId)
             .orderByAsc(FuFormVariable::getOrderNum, FuFormVariable::getId).build());
-        Long doctor = context.doctorScope();
+        String scope = context.patientScopeSql();
         List<FuFormRecord> records = recordMapper.selectList(QueryBuilder.lambda(FuFormRecord.class)
             .eq(FuFormRecord::getFormId, formId)
             .eqIfPresent(FuFormRecord::getProjectId, projectId)
             .eq(FuFormRecord::getStatus, FollowupConstants.RECORD_SUBMITTED)
-            .inSql(doctor != null, FuFormRecord::getPatientId,
-                "select patient_id from fu_patient_doctor where del_flag = '0' and bind_status = '0' and doctor_id = " + doctor)
+            .inSql(scope != null, FuFormRecord::getPatientId, scope)
             .orderByAsc(FuFormRecord::getPatientId, FuFormRecord::getSubmitTime)
             .build());
         Map<Long, FuPatient> patients = records.isEmpty() ? Map.of()

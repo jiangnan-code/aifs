@@ -32,7 +32,7 @@ SPECS = [
     ("FuFormVariable", "fu_form_variable", "表单变量", "formVariable", [
         "formId:L:表单ID:eq:*", "varCode:S64:变量编码:like:*", "varName:S128:变量名称:like:*",
         "varType:S16:变量类型(text/number/radio/checkbox/date/datetime/textarea/file):eq:*", "unit:S32:单位", "options:S2000:选项(JSON数组)",
-        "required:S1:是否必填(0否 1是)", "minValue:B:最小值", "maxValue:B:最大值", "regex:S255:校验正则", "groupName:S64:分组", "orderNum:I:排序", "remark:S500:说明"]),
+        "required:S1:是否必填(0否 1是)", "minValue:B:最小值", "maxValue:B:最大值", "regex:S255:校验正则", "showIf:S1000:显示条件(SpEL)", "formula:S1000:计算公式(SpEL)", "groupName:S64:分组", "orderNum:I:排序", "remark:S500:说明"]),
     ("FuFormRecord", "fu_form_record", "表单填写记录", "formRecord", [
         "formId:L:表单ID:eq", "formVersion:I:表单版本", "patientId:L:患者ID:eq", "taskId:L:随访任务ID:eq", "projectId:L:项目ID:eq",
         "fillBy:S1:填写人类型(1医生 2患者):eq", "fillerId:L:填写人用户ID", "status:S1:状态(0暂存 1已提交):eq", "submitTime:T:提交时间",

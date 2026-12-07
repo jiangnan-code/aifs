@@ -275,9 +275,14 @@ public class HealthPlanEngine {
             .eq(FuPlanEducation::getGroupId, plan.getGroupId())
             .eq(FuPlanEducation::getStatus, FollowupConstants.ENABLE)
             .build());
+        if (list.isEmpty()) {
+            return;
+        }
         Long userId = patientUserId(plan.getPatientId());
+        Map<Long, FuArticle> articles = StreamUtils.toIdentityMap(
+            articleMapper.selectByIds(StreamUtils.toSet(list, FuPlanEducation::getArticleId)), FuArticle::getId);
         for (FuPlanEducation e : list) {
-            FuArticle article = articleMapper.selectById(e.getArticleId());
+            FuArticle article = articles.get(e.getArticleId());
             if (article == null || !FollowupConstants.ARTICLE_FORMAL.equals(article.getStatus())) {
                 continue;
             }

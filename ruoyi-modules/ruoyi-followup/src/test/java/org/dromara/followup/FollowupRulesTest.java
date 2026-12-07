@@ -137,4 +137,31 @@ class FollowupRulesTest {
         String tampered = Long.toString(2L, 36) + scene.substring(scene.indexOf('-'));
         assertThrows(ServiceException.class, () -> qr.decode(tampered));
     }
+
+    @Test
+    void formLogicComputesFormulaAndSkipsHiddenFields() {
+        FormValidator validator = new FormValidator();
+        FuFormVariable h = var("h", "number", "0");
+        FuFormVariable w = var("w", "number", "0");
+        FuFormVariable bmi = var("bmi", "number", "0");
+        bmi.setFormula("#w / ((#h / 100) ^ 2)");
+        bmi.setMaxValue(new BigDecimal("100"));
+        FuFormVariable sym = var("sym", "radio", "1");
+        sym.setOptions("[\"无\",\"有\"]");
+        FuFormVariable detail = var("detail", "text", "1");
+        detail.setShowIf("#sym == '有'");
+        List<FuFormVariable> vars = List.of(h, w, bmi, sym, detail);
+
+        Map<String, Object> data = new HashMap<>(Map.of("h", "170", "w", 65, "sym", "无", "detail", "残留值"));
+        validator.validate(vars, data, true);
+        assertEquals(new BigDecimal("22.49"), data.get("bmi"));
+        assertFalse(data.containsKey("detail"), "隐藏字段的值应被清除");
+
+        Map<String, Object> shown = new HashMap<>(Map.of("h", 170, "w", 65, "sym", "有"));
+        assertThrows(ServiceException.class, () -> validator.validate(vars, shown, true), "显示后必填生效");
+
+        Map<String, Object> missing = new HashMap<>(Map.of("sym", "无"));
+        validator.validate(vars, missing, true);
+        assertFalse(missing.containsKey("bmi"), "变量缺失时公式不出值");
+    }
 }

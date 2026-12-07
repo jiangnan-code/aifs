@@ -8,6 +8,9 @@ import org.dromara.followup.domain.FuFormVariable;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -30,8 +33,12 @@ public class FormValidator {
      * @param submit    是否提交（暂存不校验必填）
      */
     public void validate(List<FuFormVariable> variables, Map<String, Object> data, boolean submit) {
+        Set<String> hidden = applyLogic(variables, data);
         List<String> errors = new ArrayList<>();
         for (FuFormVariable v : variables) {
+            if (hidden.contains(v.getVarCode())) {
+                continue;
+            }
             Object value = data.get(v.getVarCode());
             String name = v.getVarName();
             if (isEmpty(value)) {
@@ -76,6 +83,32 @@ public class FormValidator {
         if (!errors.isEmpty()) {
             throw new ServiceException(String.join("；", errors));
         }
+    }
+
+    /**
+     * 执行表单逻辑：按顺序计算公式字段（结果保留 2 位小数），并移除不满足显示条件的变量值
+     *
+     * @return 被隐藏的变量编码
+     */
+    public static Set<String> applyLogic(List<FuFormVariable> variables, Map<String, Object> data) {
+        for (FuFormVariable v : variables) {
+            if (StringUtils.isNotBlank(v.getFormula())) {
+                Object r = ConditionEvaluator.evaluateForm(v.getFormula(), data);
+                if (r instanceof Number n && Double.isFinite(n.doubleValue())) {
+                    data.put(v.getVarCode(), BigDecimal.valueOf(n.doubleValue()).setScale(2, RoundingMode.HALF_UP));
+                } else {
+                    data.remove(v.getVarCode());
+                }
+            }
+        }
+        Set<String> hidden = new HashSet<>();
+        for (FuFormVariable v : variables) {
+            if (StringUtils.isNotBlank(v.getShowIf()) && !Boolean.TRUE.equals(ConditionEvaluator.evaluateForm(v.getShowIf(), data))) {
+                hidden.add(v.getVarCode());
+                data.remove(v.getVarCode());
+            }
+        }
+        return hidden;
     }
 
     private static boolean isEmpty(Object value) {

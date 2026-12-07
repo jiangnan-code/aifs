@@ -149,6 +149,8 @@ create table fu_form_variable (
     min_value         decimal(12,2)   default null comment '最小值',
     max_value         decimal(12,2)   default null comment '最大值',
     regex             varchar(255)    default null comment '校验正则',
+    show_if           varchar(1000)   default null comment '显示条件(SpEL)',
+    formula           varchar(1000)   default null comment '计算公式(SpEL)',
     group_name        varchar(64)     default null comment '分组',
     order_num         int(11)         default null comment '排序',
     remark            varchar(500)    default null comment '说明',

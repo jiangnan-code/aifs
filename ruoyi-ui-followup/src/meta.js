@@ -574,6 +574,22 @@ export default {
     "column": true
    },
    {
+    "prop": "showIf",
+    "label": "显示条件",
+    "required": false,
+    "type": "textarea",
+    "column": false,
+    "hint": "SpEL"
+   },
+   {
+    "prop": "formula",
+    "label": "计算公式",
+    "required": false,
+    "type": "textarea",
+    "column": false,
+    "hint": "SpEL"
+   },
+   {
     "prop": "groupName",
     "label": "分组",
     "required": false,

@@ -91,6 +91,18 @@ public class FuFormVariableVo implements Serializable {
     private String regex;
 
     /**
+     * 显示条件（SpEL，以 #变量编码 引用本表单其他变量，如 #sym == '口渴'），不满足时隐藏且不校验、不保存
+     */
+    @ExcelProperty(value = "显示条件")
+    private String showIf;
+
+    /**
+     * 计算公式（SpEL，如 #weight / ((#height / 100) ^ 2)），配置后为只读计算字段
+     */
+    @ExcelProperty(value = "计算公式")
+    private String formula;
+
+    /**
      * 分组
      */
     @ExcelProperty(value = "分组")

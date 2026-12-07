@@ -396,7 +396,7 @@ followup:
     apps:
       wx0000000000000000: your-app-secret
   qrcode:
-    # 医生二维码 scene 签名密钥，生产环境务必修改
-    secret: change-me-followup-qrcode
+    # 医生二维码 scene 签名密钥（≥16 位），建议用环境变量注入；prod 环境使用默认值/示例小程序配置将拒绝启动
+    secret: ${FOLLOWUP_QRCODE_SECRET:change-me-followup-qrcode}
     # 患者扫码后进入的小程序页面
     page: pages/bind/index

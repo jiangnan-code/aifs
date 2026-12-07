@@ -17,6 +17,7 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.followup.constant.FollowupConstants;
 import org.dromara.followup.support.FollowupContext;
+import org.dromara.followup.support.StatusCounts;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -202,12 +203,10 @@ public class FuArticleServiceImpl implements IFuArticleService {
 
     @Override
     public Map<String, Long> statusCount() {
-        Map<String, Long> result = new LinkedHashMap<>();
-        Long doctor = context.doctorScope();
-        for (String s : List.of(FollowupConstants.ARTICLE_DRAFT, FollowupConstants.ARTICLE_AUDITING, FollowupConstants.ARTICLE_FORMAL, FollowupConstants.ARTICLE_REJECTED)) {
-            result.put(s, articleMapper.selectCount(QueryBuilder.lambda(FuArticle.class)
-                .eq(FuArticle::getStatus, s).eqIfPresent(FuArticle::getAuthorId, doctor).build()));
-        }
+        Map<String, Long> result = StatusCounts.count(articleMapper,
+            QueryBuilder.lambda(FuArticle.class).eqIfPresent(FuArticle::getAuthorId, context.doctorScope()), FuArticle::getStatus,
+            List.of(FollowupConstants.ARTICLE_DRAFT, FollowupConstants.ARTICLE_AUDITING, FollowupConstants.ARTICLE_FORMAL, FollowupConstants.ARTICLE_REJECTED));
+        result.remove("all");
         return result;
     }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""需在全新初始化的数据库上执行（小程序账号等数据不可重复注册）。
+"""可重复执行：每次运行使用时间后缀生成独立数据，患者端使用新建的独立账号。
 
 随访平台接口冒烟测试（端到端走通 运营建项目 -> 建表单 -> 配方案 -> 分配 -> 生成任务 -> 填写 -> 预警 -> 切换）。
 
@@ -235,14 +235,20 @@ call("POST", f"/app/doctor/patients/{pid2}/visits", {"visitDate": str(date.today
      "nextVisitDate": str(date.today() + timedelta(days=3))})
 ok("医生端：入驻信息（姓名手机号不可改）、项目、二维码 scene≤32、待办、新建患者自动绑定、自动分组分配、就诊记录")
 
-# 16. 患者移动端：注册认领医生建的患者 -> 扫码绑定 -> 首页 -> 填写任务
+# 16. 患者移动端：注册认领医生建的患者 -> 扫码绑定 -> 首页 -> 填写任务（使用新建的独立账号，保证可重复执行）
+pt_user = "pt" + SUFFIX
+call("POST", "/system/user", {"userName": pt_user, "nickName": "患者" + SUFFIX, "password": "Pt@" + SUFFIX, "status": "0"})
+ADMIN_TOKEN = TOKEN
+TOKEN = call("POST", "/auth/login", {"clientId": CLIENT_ID, "grantType": "password", "username": pt_user,
+                                     "password": "Pt@" + SUFFIX})["data"]["access_token"]
 reg = call("POST", "/app/patient/register", {"name": "赵六" + SUFFIX, "gender": "1", "birthDate": "1980-01-01",
                                             "phone": "136" + SUFFIX + "22"})["data"]
 assert reg["patient"]["id"] == pid2
 pv = call("GET", f"/app/patient/bind/preview?scene={qr['scene']}")["data"]
 assert pv["doctor"]["name"] == "王医生" and pv["bound"] is True
 assert call("POST", f"/app/patient/bind?scene={qr['scene']}&projectId={project['id']}")["data"]["status"] == "bound"
-tampered = call("GET", "/app/patient/bind/preview?scene=" + qr["scene"][:-1] + "0", expect_ok=False)
+# 篡改签名末位（确保与原字符不同，否则偶发命中原值）
+tampered = call("GET", "/app/patient/bind/preview?scene=" + qr["scene"][:-1] + ("1" if qr["scene"][-1] == "0" else "0"), expect_ok=False)
 assert tampered["code"] != 200
 home = call("GET", "/app/patient/home")["data"]
 assert home["doctors"] and home["visitReminds"] and home["todayTodo"]
@@ -263,5 +269,24 @@ call("GET", f"/app/patient/archive?patientId={rid}")
 call("GET", "/app/patient/articles?tag=all")
 call("GET", "/app/patient/visits")
 ok("患者端：注册自动认领并回显、扫码预览/已绑定/篡改拒绝、首页、填写任务、越权拦截、姓名手机号不可改、就诊人")
+
+# 17. 删除引用校验、名称批量解析、状态分组计数、表单逻辑表达式语法校验
+TOKEN = ADMIN_TOKEN
+for path, ids in [("projectGroup", mild["id"]), ("company", company["id"]), ("doctor", rows(call("GET", "/followup/doctor/list?name=王医生"))[0]["id"])]:
+    r = call("DELETE", f"/followup/{path}/{ids}", expect_ok=False)
+    assert r["code"] != 200, (path, r)
+names = call("GET", f"/followup/ref/names?type=project&ids={project['id']},{company['id']}")["data"]
+assert names == {str(project["id"]): project["projectName"]}, names
+assert call("GET", f"/followup/ref/names?type=doctor&ids={ADMIN}")["data"][str(ADMIN)] == "王医生"
+sc = call("GET", "/followup/project/statusCount")["data"]
+assert sc["all"] == sc["0"] + sc["1"] + sc["2"] and sc["1"] >= 1, sc
+call("POST", "/followup/form", {"formName": "逻辑表" + SUFFIX, "formCode": "L" + SUFFIX})
+lform = rows(call("GET", f"/followup/form/list?formName=逻辑表{SUFFIX}"))[0]
+bad = call("POST", "/followup/formVariable", {"formId": lform["id"], "varCode": "bmi", "varName": "BMI", "varType": "number",
+                                             "formula": "#w / ((#h"}, expect_ok=False)
+assert bad["code"] != 200 and "公式" in bad["msg"], bad
+call("POST", "/followup/formVariable", {"formId": lform["id"], "varCode": "bmi", "varName": "BMI", "varType": "number",
+                                       "formula": "#w / ((#h / 100) ^ 2)", "showIf": "#h != null"})
+ok("删除引用校验、名称批量解析、状态分组计数、公式/显示条件语法校验")
 
 print(f"\n全部 {step} 组检查通过")

@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.constant.SystemConstants;
 import org.dromara.common.core.enums.UserType;
 import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.core.utils.StreamUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.system.domain.SysRole;
 import org.dromara.system.domain.SysUser;
@@ -26,6 +27,11 @@ import org.dromara.followup.domain.bo.FuDoctorBo;
 import org.dromara.followup.domain.vo.FuDoctorVo;
 import org.dromara.followup.mapper.FuDoctorMapper;
 import org.dromara.followup.service.IFuDoctorService;
+import org.dromara.followup.constant.FollowupConstants;
+import org.dromara.followup.mapper.FuPatientDoctorMapper;
+import org.dromara.followup.mapper.FuFollowupTaskMapper;
+import org.dromara.followup.domain.FuPatientDoctor;
+import org.dromara.followup.domain.FuFollowupTask;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -45,6 +51,8 @@ public class FuDoctorServiceImpl implements IFuDoctorService {
     private static final String DOCTOR_ROLE_KEY = "followup_doctor";
 
     private final FuDoctorMapper doctorMapper;
+    private final FuPatientDoctorMapper patientDoctorRefMapper;
+    private final FuFollowupTaskMapper followupTaskRefMapper;
     private final SysUserMapper userMapper;
     private final SysUserRoleMapper userRoleMapper;
     private final SysRoleMapper roleMapper;
@@ -198,6 +206,18 @@ public class FuDoctorServiceImpl implements IFuDoctorService {
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
+        if (isValid) {
+            List<Long> userIds = new java.util.ArrayList<>(StreamUtils.toList(doctorMapper.selectByIds(ids), FuDoctor::getUserId));
+            userIds.removeIf(java.util.Objects::isNull);
+            if (!userIds.isEmpty() && patientDoctorRefMapper.exists(QueryBuilder.lambda(FuPatientDoctor.class)
+                .in(FuPatientDoctor::getDoctorId, userIds).eq(FuPatientDoctor::getBindStatus, FollowupConstants.BIND_ON).build())) {
+                throw new ServiceException("医生仍有绑定的患者，请先转移或解绑患者");
+            }
+            if (!userIds.isEmpty() && followupTaskRefMapper.exists(QueryBuilder.lambda(FuFollowupTask.class)
+                .in(FuFollowupTask::getDoctorId, userIds).eq(FuFollowupTask::getStatus, FollowupConstants.TASK_PENDING).build())) {
+                throw new ServiceException("医生仍有待执行的随访任务，不能删除");
+            }
+        }
         return doctorMapper.deleteByIds(ids) > 0;
     }
 }

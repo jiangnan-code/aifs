@@ -74,22 +74,32 @@ public class FuFormFillServiceImpl implements IFuFormFillService {
         List<FuTaskForm> tfs = taskFormMapper.selectList(QueryBuilder.lambda(FuTaskForm.class)
             .eq(FuTaskForm::getTaskId, task.getId()).orderByAsc(FuTaskForm::getId).build());
         List<TaskFormDetailVo.FormItem> items = new ArrayList<>();
+        if (tfs.isEmpty()) {
+            TaskFormDetailVo empty = new TaskFormDetailVo();
+            empty.setTask(taskVo);
+            empty.setForms(items);
+            return empty;
+        }
+        // 批量加载表单、变量与填写记录，避免逐个查询
+        Set<Long> formIds = StreamUtils.toSet(tfs, FuTaskForm::getFormId);
+        Map<Long, FuFormVo> forms = StreamUtils.toIdentityMap(formMapper.selectVoByIds(formIds), FuFormVo::getId);
+        Map<Long, List<FuFormVariableVo>> varsByForm = StreamUtils.groupByKey(variableMapper.selectVoList(QueryBuilder.lambda(FuFormVariable.class)
+            .in(FuFormVariable::getFormId, formIds)
+            .orderByAsc(FuFormVariable::getOrderNum, FuFormVariable::getId).build()), FuFormVariableVo::getFormId);
+        Set<Long> recordIds = StreamUtils.toSet(StreamUtils.filter(tfs, tf -> tf.getRecordId() != null), FuTaskForm::getRecordId);
+        Map<Long, FuFormRecord> records = recordIds.isEmpty() ? Map.of()
+            : StreamUtils.toIdentityMap(recordMapper.selectByIds(recordIds), FuFormRecord::getId);
         for (FuTaskForm tf : tfs) {
             TaskFormDetailVo.FormItem item = new TaskFormDetailVo.FormItem();
-            FuFormVo form = formMapper.selectVoById(tf.getFormId());
-            item.setForm(form);
-            item.setVariables(variableMapper.selectVoList(QueryBuilder.lambda(FuFormVariable.class)
-                .eq(FuFormVariable::getFormId, tf.getFormId())
-                .orderByAsc(FuFormVariable::getOrderNum, FuFormVariable::getId).build()));
+            item.setForm(forms.get(tf.getFormId()));
+            item.setVariables(varsByForm.getOrDefault(tf.getFormId(), List.of()));
             item.setStatus(tf.getStatus());
-            if (tf.getRecordId() != null) {
-                FuFormRecord record = recordMapper.selectById(tf.getRecordId());
-                if (record != null) {
-                    item.setRecordId(record.getId());
-                    item.setData(StringUtils.isBlank(record.getData()) ? Map.of() : JsonUtils.parseMap(record.getData()));
-                    item.setFillBy(record.getFillBy());
-                    item.setSubmitTime(record.getSubmitTime());
-                }
+            FuFormRecord record = tf.getRecordId() == null ? null : records.get(tf.getRecordId());
+            if (record != null) {
+                item.setRecordId(record.getId());
+                item.setData(StringUtils.isBlank(record.getData()) ? Map.of() : JsonUtils.parseMap(record.getData()));
+                item.setFillBy(record.getFillBy());
+                item.setSubmitTime(record.getSubmitTime());
             }
             items.add(item);
         }
@@ -124,7 +134,8 @@ public class FuFormFillServiceImpl implements IFuFormFillService {
             throw new ServiceException("表单未发布，暂不能填写");
         }
         List<FuFormVariable> variables = variableMapper.selectList(QueryBuilder.lambda(FuFormVariable.class)
-            .eq(FuFormVariable::getFormId, form.getId()).build());
+            .eq(FuFormVariable::getFormId, form.getId())
+            .orderByAsc(FuFormVariable::getOrderNum, FuFormVariable::getId).build());
         boolean submit = Boolean.TRUE.equals(bo.getSubmit());
         // 只保留表单中定义的变量，防止写入任意字段
         Set<String> codes = StreamUtils.toSet(variables, FuFormVariable::getVarCode);
