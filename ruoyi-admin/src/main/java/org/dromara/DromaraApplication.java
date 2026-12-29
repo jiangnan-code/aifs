@@ -21,8 +21,8 @@ public class DromaraApplication {
     public static void main(String[] args) {
         SpringApplication application = new SpringApplication(DromaraApplication.class);
         application.setApplicationStartup(new BufferingApplicationStartup(2048));
-        application.run(args);
-        System.out.println("(♥◠‿◠)ﾉﾞ  RuoYi-Vue-Plus启动成功   ლ(´ڡ`ლ)ﾞ");
+        var context = application.run(args);
+        System.out.println(context.getEnvironment().getProperty("product.name", "系统") + " 启动成功");
     }
 
 }
