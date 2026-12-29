@@ -22,8 +22,11 @@ export async function loadUser() {
   store.permissions = info.data.permissions || []
   store.roles = info.data.roles || []
   const r = await get('/system/menu/getRouters')
-  const root = (r.data || []).find((m) => m.path === '/followup')
-  store.menus = root ? root.children || [] : []
+  // 随访菜单按业务流程分在多个一级菜单下，这里取所有组件为 followup/<biz>/index 的页面
+  const menus = []
+  const walk = (list) => (list || []).forEach((m) => (m.children?.length ? walk(m.children) : String(m.component || '').startsWith('followup/') && menus.push(m)))
+  walk(r.data)
+  store.menus = menus
 }
 
 router.beforeEach(async (to) => {
