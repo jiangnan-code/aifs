@@ -24,7 +24,11 @@ export async function loadUser() {
   const r = await get('/system/menu/getRouters')
   // 随访菜单按业务流程分在多个一级菜单下，这里取所有组件为 followup/<biz>/index 的页面
   const menus = []
-  const walk = (list) => (list || []).forEach((m) => (m.children?.length ? walk(m.children) : String(m.component || '').startsWith('followup/') && menus.push(m)))
+  // 工作台在完整后台里并入了首页、菜单隐藏；独立管理端没有首页，这里照常显示
+  const walk = (list) =>
+    (list || []).forEach((m) =>
+      m.children?.length ? walk(m.children) : String(m.component || '').startsWith('followup/') && menus.push(m.path === 'dashboard' ? { ...m, hidden: false } : m)
+    )
   walk(r.data)
   store.menus = menus
 }

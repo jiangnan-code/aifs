@@ -1,66 +1,81 @@
 name: followup-ci
 
+# 随访平台后端 + 独立管理端：干净克隆打包、空库初始化、接口冒烟、新账号按角色检查菜单、浏览器端到端
 on:
   push:
-    paths: ['ruoyi-modules/ruoyi-followup/**', 'ruoyi-ui-followup/**', 'script/sql/ry_followup.sql', 'script/tools/followup_*', '.github/workflows/followup-ci.yml']
-  pull_request:
-    paths: ['ruoyi-modules/ruoyi-followup/**', 'ruoyi-ui-followup/**', 'script/sql/ry_followup.sql', 'script/tools/followup_*']
+    branches: ['claude/modest-sagan-19o3yd']
+  workflow_dispatch:
+
+concurrency:
+  group: followup-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  unit-and-build:
+  ci:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '21', cache: maven }
-      - name: 随访模块单元测试
-        run: mvn -B -q test -pl ruoyi-modules/ruoyi-followup -am -Dsurefire.failIfNoSpecifiedTests=false
-      - uses: actions/setup-node@v4
-        with: { node-version: '20', cache: npm, cache-dependency-path: ruoyi-ui-followup/package-lock.json }
-      - name: 前端构建
-        working-directory: ruoyi-ui-followup
-        run: npm ci && npm run build
-
-  e2e:
-    runs-on: ubuntu-latest
-    needs: unit-and-build
+    timeout-minutes: 30
     services:
       mysql:
         image: mysql:8.0
         env: { MYSQL_ROOT_PASSWORD: root, MYSQL_DATABASE: ry-vue }
         ports: ['3306:3306']
         options: --health-cmd="mysqladmin ping -proot" --health-interval=5s --health-retries=20
-      redis:
-        image: redis:7
-        ports: ['6379:6379']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '21', cache: maven }
       - uses: actions/setup-node@v4
         with: { node-version: '20', cache: npm, cache-dependency-path: ruoyi-ui-followup/package-lock.json }
-      - name: 初始化数据库
+      - name: Maven 使用中央仓库（CI 机房在海外）
+        run: |
+          mkdir -p ~/.m2
+          echo '<settings><mirrors><mirror><id>central-all</id><mirrorOf>*</mirrorOf><url>https://repo.maven.apache.org/maven2</url></mirror></mirrors></settings>' > ~/.m2/settings.xml
+      - name: 启动 Redis（与 application-dev.yml 的密码一致）
+        run: docker run -d --name redis -p 6379:6379 redis:7 redis-server --requirepass ruoyi123
+      - name: 随访模块单元测试
+        run: mvn -B -q test -pl ruoyi-modules/ruoyi-followup -am -Dsurefire.failIfNoSpecifiedTests=false
+      - name: 打包后端
+        run: mvn -B -q -DskipTests package -pl ruoyi-admin -am
+      - name: 空库初始化
         run: |
           for f in ry_vue ry_workflow ry_followup; do
             mysql -h127.0.0.1 -uroot -proot --default-character-set=utf8mb4 ry-vue < script/sql/$f.sql
           done
+          # 升级脚本可重复执行
+          mysql -h127.0.0.1 -uroot -proot --default-character-set=utf8mb4 ry-vue < script/sql/update/update_followup_20261229_product.sql
       - name: 启动后端
         run: |
-          mvn -B -q -DskipTests package -pl ruoyi-admin -am
-          # 冒烟测试脚本直接调用接口（不加密），CI 中关闭接口加密，前端同步关闭
+          # 冒烟、菜单检查和端到端脚本直接调用接口（不加密），CI 中关闭接口加密，前端同步关闭
           nohup java -jar ruoyi-admin/target/ruoyi-admin.jar --spring.profiles.active=dev --captcha.enable=false \
-            --api-decrypt.enabled=false --spring.data.redis.password= > app.log 2>&1 &
-          for i in $(seq 1 90); do curl -sf localhost:8080/auth/code >/dev/null && break; sleep 2; done
+            --api-decrypt.enabled=false > app.log 2>&1 &
+          for i in $(seq 1 90); do curl -sf localhost:8080/auth/code >/dev/null && exit 0; sleep 2; done
+          tail -200 app.log; exit 1
       - name: 接口冒烟测试
         run: python3 script/tools/followup_smoke_test.py || (tail -200 app.log; exit 1)
-      - name: 前端端到端测试
+      - name: 新账号按角色检查菜单
+        run: FU_ACCOUNTS_OUT=$RUNNER_TEMP/fu-accounts.json python3 script/tools/followup_menu_check.py || (tail -100 app.log; exit 1)
+      - name: 独立管理端构建与浏览器端到端测试
         working-directory: ruoyi-ui-followup
         run: |
           npm ci
+          npm run build
           npm i --no-save playwright
           npx playwright install --with-deps chromium
           VITE_APP_ENCRYPT=false nohup npx vite --port 5173 > vite.log 2>&1 &
-          sleep 5
+          for i in $(seq 1 30); do curl -sf localhost:5173 >/dev/null && break; sleep 1; done
           node tests/ui_flow.cjs | tee flow.log
           ! grep -q "^FAIL" flow.log
           node tests/ui_import.cjs
+          # 新建的随访运营、随访医生账号各把全部菜单点一遍
+          for row in $(jq -c '.[]' $RUNNER_TEMP/fu-accounts.json); do
+            UI_USER=$(echo "$row" | jq -r .username) UI_PASS=$(echo "$row" | jq -r .password) node tests/ui_walk.cjs
+          done
+      - name: 失败时上传日志
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: followup-ci-logs
+          path: |
+            app.log
+            ruoyi-ui-followup/vite.log
+          retention-days: 7

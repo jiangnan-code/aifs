@@ -39,4 +39,6 @@ const SHOTS = require('path').join(process.env.SHOT_DIR || require('os').tmpdir(
   }
   console.log('---- problems ----\n' + problems.join('\n'));
   await browser.close();
+  // 有问题时退出码为 1，供 CI 判定
+  if (problems.length) process.exitCode = 1;
 })();
