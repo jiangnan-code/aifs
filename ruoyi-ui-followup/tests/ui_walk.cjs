@@ -1,5 +1,5 @@
 const { chromium } = require('playwright');
-const SHOTS = require('path').join(process.env.SHOT_DIR || require('os').tmpdir(), '');
+const SHOTS = require('path').join(process.env.SHOT_DIR || require('os').tmpdir(), 'walk-');
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -22,7 +22,8 @@ const SHOTS = require('path').join(process.env.SHOT_DIR || require('os').tmpdir(
   console.log('menus:', items.join(','));
   for (const name of items) {
     cur = name;
-    await page.click(`.el-menu-item:has-text("${name}")`);
+    // 菜单名按全文匹配，避免“医生”点到“患者医生绑定”
+    await page.locator('.el-menu-item').filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) }).first().click();
     await page.waitForTimeout(1200);
     const rows = await page.$$eval('.el-table__body tr', (t) => t.length).catch(() => 0);
     await page.screenshot({ path: SHOTS + name + '.png' });

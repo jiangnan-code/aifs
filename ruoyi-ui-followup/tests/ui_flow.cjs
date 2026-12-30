@@ -25,7 +25,9 @@ const S = String(Date.now()).slice(-5);
     await page.waitForTimeout(200);
   }
   async function ok(scope) { await (scope || dlg()).locator('.el-dialog__footer button.el-button--primary').click(); await page.waitForTimeout(900); }
-  async function nav(name) { step = name; await page.click(`.el-menu-item:has-text("${name}")`); await page.waitForTimeout(1000); }
+  // 菜单名按全文匹配，避免“医生”点到“患者医生绑定”
+  const menuItem = (name) => page.locator('.el-menu-item').filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) }).first();
+  async function nav(name) { step = name; await menuItem(name).click(); await page.waitForTimeout(1000); }
   const row = (text) => page.locator(`.el-table__row:visible:has-text("${text}")`).first();
   async function rowBtn(text, btn) { await row(text).locator(`button:has-text("${btn}")`).first().click(); await page.waitForTimeout(700); }
   async function confirmBox(input) {
